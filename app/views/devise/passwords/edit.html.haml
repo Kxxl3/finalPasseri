@@ -1,0 +1,15 @@
+- content_for :title, 'Nueva contraseña'
+%h2 Elige una contraseña nueva
+%p Asegúrate de que sea segura y fácil de recordar para ti.
+= form_for resource, as: resource_name, url: password_path(resource_name), html: { method: :put, class: 'form', data: { turbo: false } } do |f|
+  = render 'devise/shared/errors', resource: resource
+  = f.hidden_field :reset_password_token
+  .field
+    = f.label :password, 'Nueva contraseña', class: 'label'
+    = f.password_field :password, autofocus: true, autocomplete: 'new-password', class: 'input', required: true
+    - if @minimum_password_length
+      %span.hint Mínimo #{@minimum_password_length} caracteres.
+  .field
+    = f.label :password_confirmation, 'Repite la contraseña', class: 'label'
+    = f.password_field :password_confirmation, autocomplete: 'new-password', class: 'input', required: true
+  = f.button 'Guardar contraseña', class: 'btn btn--primary btn--block btn--lg'

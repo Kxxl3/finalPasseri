@@ -1,0 +1,18 @@
+-# Tarjeta cuadrada para rejillas
+%article.card{data: track_data(post)}
+  .card__art
+    = link_to post_path(post), tabindex: -1 do
+      = cover_for(post)
+    %button.play-btn{type: 'button', 'data-play': true, 'aria-label': "Reproducir #{post.title}"}
+      %span.icon-play= icon('play', size: 18)
+      %span.icon-pause= icon('pause', size: 18)
+  = link_to post.title, post_path(post), class: 'card__title truncate'
+  .card__sub.truncate
+    = link_to post.user.display_name, profile_path(post.user)
+  .subtle{style: 'margin-top:4px;display:flex;gap:10px'}
+    %span.stat
+      = icon('play', size: 11)
+      = compact_number(post.plays_count)
+    %span.stat
+      = icon('heart', size: 11)
+      = compact_number(likes_count(post))

@@ -1,12 +1,8 @@
-%article.message.is-danger.mt-4
-  .message-header
-    %p 404
-  .message-body
-    %h1.size-1 Página no encontrada
-    %p
-      = "Lo sentimos,"
-      %strong la página que estás buscando no existe.
-    = link_to(image_tag( asset_path '404-error-page-2952323-2451625.png'), href="/")
-    %p
-      = "Volver a la"
-      %a{ href: root_path } página principal
+- content_for :title, 'Página no encontrada'
+.notfound
+  .notfound__code.gradient-text 404
+  %h1{style: 'font-size:28px;margin:12px 0 8px'} Esta página se ha quedado sin sonido
+  %p.muted{style: 'margin-bottom:24px'} El enlace no existe o la canción se ha eliminado.
+  = link_to root_path, class: 'btn btn--primary' do
+    = icon('home', size: 18)
+    Volver al inicio

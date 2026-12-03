@@ -1,40 +1,72 @@
-.columns
-  .column
-    .card.is-centered
-      .card-content.is-centered
-        .media
-          .media-left
-            .image.is-90x90
-              - if @post.photo.attached?
-                = link_to(image_tag(@post.photo, class: "image-zoom"), "#")
-              - else
-                = link_to(image_tag("https://bulma.io/images/placeholders/64x64.png", alt: "Image", class: "image-zoom"), "#")
-          .media-content
-            %p
-              %strong Titulo:
-              = @post.title
-            %p
-              %strong Artista:
-              = link_to profile_path(@post.user) do
-                = print_username(@post.user)
-            %br
-            - if @post.file.attached?
-              .audio-wrapper
-                %audio{controls: ""}
-                  %source{src: "#{rails_blob_url(@post.file)}", type: "#{@post.file.content_type}"}
-        .level
-          .level-left
-            .level-item
-              %button.button.is-primary.is-medium.is-fullwidth{type: "button"}
-                = link_to "Volver atrás", "javascript:history.back()", class: "has-text-white"
-          .level-right
-            .level-item
-              - if @post.user == current_user
-                = button_to post_path(@post), method: :delete, data: { confirm: "¿Estás seguro de que deseas eliminar este post?" }, class: 'button is-danger is-rounded ml-5 p-1' do
-                  = fa_icon "trash"
+- content_for :title, @post.title
+%section.hero-track{data: track_data(@post)}
+  - if @post.photo.attached?
+    .hero-track__bg= image_tag url_for(@post.photo), alt: ''
+  - else
+    .hero-track__bg.hero-track__bg--empty
+  .hero-track__art= cover_for(@post)
+  .hero-track__info
+    %span.eyebrow Canción
+    %h1.hero-track__title= @post.title
+    .hero-track__by
+      = link_to profile_path(@post.user), style: 'display:inline-flex;align-items:center;gap:10px' do
+        = avatar_for(@post.user, size: 28)
+        = @post.user.display_name
+      %span.dot
+      %span.muted= l(@post.created_at.to_date, format: :long)
+      %span.dot
+      %span.muted
+        = compact_number(@post.plays_count)
+        reproducciones
+    = waveform(@post)
+    .hero-track__controls
+      %button.play-btn.play-btn--lg{type: 'button', 'data-play': true, 'aria-label': 'Reproducir'}
+        %span.icon-play= icon('play', size: 24)
+        %span.icon-pause= icon('pause', size: 24)
+      = render 'shared/like_button', post: @post
+      = link_to '#comentarios', class: 'like-btn' do
+        = icon('message', size: 16)
+        %span= compact_number(@post.comments_count)
+      - if @post.user == current_user
+        %span{style: 'flex:1'}
+        = link_to edit_post_path(@post), class: 'btn btn--secondary btn--sm' do
+          = icon('edit', size: 16)
+          Editar
+        = button_to post_path(@post), method: :delete, class: 'btn btn--danger btn--sm',
+          form: { data: { turbo_confirm: '¿Eliminar esta canción? No se puede deshacer.' } } do
+          = icon('trash', size: 16)
+          Eliminar
 
+.two-col
+  %section#comentarios
+    %h2.section-title
+      Comentarios
+      %span.subtle= @post.comments_count
+    = form_with model: [@post, @comment], class: 'comment-form', local: true do |f|
+      = avatar_for(current_user, size: 40)
+      .comment-form__field
+        = f.text_area :content, id: 'comment_content', class: 'textarea', rows: 2, maxlength: 500, required: true,
+          placeholder: 'Escribe un comentario…', 'data-counter': true
+        %div{style: 'display:flex;align-items:center;gap:12px'}
+          %span.counter{'data-counter-of': 'comment_content'}
+          = f.button 'Comentar', class: 'btn btn--primary btn--sm'
+    - if @comments.any?
+      .comments
+        = render partial: 'comments/comment', collection: @comments
+    - else
+      %p.muted{style: 'padding:12px'} Nadie ha comentado todavía. ¡Rompe el hielo!
 
-
-    = render "comments/form"
-    %br
-    = render @post.comments
+  %aside.aside
+    .panel
+      %h2.section-title Artista
+      = render 'shared/person', user: @post.user
+      - if @post.user.bio.present?
+        %p.muted{style: 'margin-top:10px;font-size:14px'}= @post.user.bio
+    - if @more_from_artist.any?
+      .panel
+        %h2.section-title
+          Más de #{@post.user.display_name}
+          = link_to 'Ver todo', profile_path(@post.user)
+        .mini-list
+          - @more_from_artist.each_with_index do |post, i|
+            = render 'shared/mini_track', post: post, rank: i + 1

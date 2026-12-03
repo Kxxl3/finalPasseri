@@ -1,45 +1,61 @@
-require 'mime/types'
-
 class Post < ApplicationRecord
+  AUDIO_TYPES = %w[mp3 wav ogg flac m4a aac].freeze
+  IMAGE_TYPES = %w[jpg jpeg png gif webp].freeze
+  MAX_AUDIO_SIZE = 50.megabytes
+  MAX_IMAGE_SIZE = 10.megabytes
+
   acts_as_votable
 
-  
   extend FriendlyId
   friendly_id :title, use: :slugged
-  
-  has_many :comments
+
+  belongs_to :user
+  has_many :comments, dependent: :destroy
   has_one_attached :file
   has_one_attached :photo
-  belongs_to :user
 
-  validates :title, :file, :photo, presence: true
-  validates :title, length: { minimum: 0, maximum: 60 }
-  validate :validar_imagen
+  validates :title, presence: true, length: { maximum: 60 }
+  validates :file, presence: true
+  validates :photo, presence: true
   validate :validar_cancion
+  validate :validar_imagen
+
+  scope :recent, -> { order(created_at: :desc) }
+  scope :with_assets, -> { includes(:user, file_attachment: :blob, photo_attachment: :blob) }
+
+  # Canciones con más "me gusta" en los últimos días (desempate por reproducciones)
+  def self.trending(days: 30)
+    left_joins(:votes_for)
+      .where('posts.created_at >= ?', days.days.ago)
+      .group('posts.id')
+      .order(Arel.sql('COUNT(votes.id) DESC, posts.plays_count DESC, posts.created_at DESC'))
+  end
+
+  def should_generate_new_friendly_id?
+    title_changed? || super
+  end
 
   private
 
-  def validar_imagen
-    if photo.attached? && !es_imagen?(photo)
-      errors.add(:photo, "Debe ser una imagen válida")
-    end
-  end
-
   def validar_cancion
-    if file.attached? && !es_cancion?(file)
-      errors.add(:file, "Debe ser un archivo de música válido")
+    return unless file.attached?
+
+    unless AUDIO_TYPES.include?(extension_of(file))
+      errors.add(:file, "debe ser un archivo de audio (#{AUDIO_TYPES.join(', ')})")
     end
+    errors.add(:file, 'no puede pesar más de 50 MB') if file.blob.byte_size > MAX_AUDIO_SIZE
   end
 
-  def es_cancion?(archivo)
-  extension = File.extname(archivo.blob.filename.to_s)[1..-1] # Obtener la extensión del archivo sin el punto inicial
-  tipos_audio = %w[mp3 wav ogg flac ] # Lista de extensiones de audio válidas
-  tipos_audio.include?(extension.downcase) # Comprobar si la extensión del archivo está en la lista de tipos de audio
+  def validar_imagen
+    return unless photo.attached?
+
+    unless IMAGE_TYPES.include?(extension_of(photo))
+      errors.add(:photo, "debe ser una imagen (#{IMAGE_TYPES.join(', ')})")
+    end
+    errors.add(:photo, 'no puede pesar más de 10 MB') if photo.blob.byte_size > MAX_IMAGE_SIZE
   end
 
-  def es_imagen?(archivo)
-    extension = File.extname(archivo.blob.filename.to_s)[1..-1] # Obtiene la extensión del archivo sin el punto inicial
-    tipos_imagen = %w[jpg jpeg png gif raw] # Lista de extensiones de imagen válidas
-    tipos_imagen.include?(extension.downcase) # Comprueba si la extensión del archivo está en la lista de tipos de imagen
+  def extension_of(attachment)
+    File.extname(attachment.blob.filename.to_s).delete('.').downcase
   end
 end

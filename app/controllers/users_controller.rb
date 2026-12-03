@@ -1,85 +1,77 @@
 class UsersController < ApplicationController
   before_action :authenticate_user!
-  before_action :set_blank_name
+  before_action :set_user, only: %i[profile likes following followers]
+  before_action :set_current_user, only: %i[edit update destroy]
 
-  # Acción principal
-  def index
-    @following_users = current_user.following
-    @users = User.all
-  end
-
-  def show
-   
-  end
-
-  # Actualizar usuario
-  def update
-    @user = User.find(params[:id])
-    respond_to do |format|
-      if @user.update(user_params)
-        format.html { redirect_to profile_path(@user), notice: "Se ha modificado correctamente" }
-        format.json { render :show, status: :ok, location: @user }
-      else
-        format.html { render :edit, status: :unprocessable_entity }
-        format.json { render json: @user.errors, status: :unprocessable_entity }
-      end
-    end
-  end
-
-  # Editar usuario
-  def edit
-    @user = User.find(params[:id])
-  end
-
-  # Eliminar usuario
-  def destroy
-    sign_out(current_user)  # Cerrar la sesión del usuario actual
-    redirect_to root_path  # Redirigir a la página principal u otra página de tu elección
-  end
-
-  # Obtener el total de likes de un usuario
-  def total_likes(user)
-    user.posts.sum { |post| post.get_upvotes.size }
-  end
-
-  # Mostrar perfil de usuario
   def profile
-    @user = User.find(params[:id])
-    @total_likes = total_likes(@user)
+    @posts = @user.posts.recent.with_assets.page(params[:page]).per(12)
+    @tab = :tracks
+    load_profile_stats
+    load_engagement(@posts)
   end
 
-  # Obtener las publicaciones que le gustan al usuario
+  def likes
+    @posts = @user.liked_posts.with_assets.page(params[:page]).per(12)
+    @tab = :likes
+    load_profile_stats
+    load_engagement(@posts)
+    render :profile
+  end
+
   def liked_posts
-    @liked_posts = current_user.find_liked_items
+    redirect_to profile_likes_path(current_user)
   end
 
-  # Mostrar los usuarios que sigue el usuario
   def following
-    @user = User.find(params[:id])
-    @following = @user.following
+    @people = @user.following.includes(user_photo_attachment: :blob)
+    @title = 'Siguiendo'
+    render :people
   end
 
-  # Mostrar los seguidores del usuario
   def followers
-    @user = User.find(params[:id])
-    @followers = @user.followers
+    @people = @user.followers.includes(user_photo_attachment: :blob)
+    @title = 'Seguidores'
+    render :people
   end
 
-  def search
-    @query = params[:query]
-    @users = User.where("name LIKE ?", "%#{@query}%")
-  end
+  def edit; end
 
-  # Establecer un nombre en blanco para el usuario si no tiene uno
-  def set_blank_name
-    if current_user.name == nil
-      current_user.name = current_user.email.split('@').first
+  def update
+    attrs = user_params.to_h.reject { |k, v| %w[user_photo cover].include?(k) && v.blank? }
+    if @user.update(attrs)
+      redirect_to profile_path(@user), notice: 'Perfil actualizado.', status: :see_other
+    else
+      render :edit, status: :unprocessable_entity
     end
   end
- 
+
+  def destroy
+    user = current_user
+    sign_out(user)
+    user.destroy
+    redirect_to root_path, notice: 'Tu cuenta se ha eliminado. ¡Esperamos volver a verte!', status: :see_other
+  end
+
   private
 
+  def load_profile_stats
+    @total_likes = @user.total_likes
+    @total_plays = @user.total_plays
+  end
+
+  def set_user
+    @user = User.find(params[:id])
+  end
+
+  # Solo se puede editar o borrar la propia cuenta
+  def set_current_user
+    @user = current_user
+    return if params[:id].to_s == current_user.id.to_s
+
+    redirect_to edit_user_path(current_user), status: :see_other
+  end
+
   def user_params
-    params.require(:user).permit(:name, :bio, :user_photo, :cover, :id)
+    params.require(:user).permit(:name, :bio, :user_photo, :cover)
   end
 end

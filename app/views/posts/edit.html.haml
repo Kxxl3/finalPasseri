@@ -1,7 +1,8 @@
-%h1 Editing post
-
-= render 'form'
-
-= link_to 'Show', @post
-\|
-= link_to 'Back', posts_path
+- content_for :title, "Editar #{@post.title}"
+- content_for :content_class, 'content--narrow'
+.page-head
+  %div
+    %h1 Editar canción
+    %p Deja un archivo vacío para mantener el actual.
+.panel
+  = render 'form'

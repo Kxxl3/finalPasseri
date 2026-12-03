@@ -37,3 +37,5 @@ yarn-debug.log*
 
 
 *.pem
+# Secretos locales
+/config/application.yml

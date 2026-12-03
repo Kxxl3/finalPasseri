@@ -1,0 +1,4 @@
+- if resource.errors.any?
+  .form-errors{role: 'alert'}
+    - resource.errors.full_messages.each do |msg|
+      %div= msg

@@ -1,0 +1,31 @@
+-# Fila de canción para los feeds
+%article.track{data: track_data(post)}
+  .track__art
+    = link_to post_path(post), tabindex: -1 do
+      = cover_for(post)
+    %button.play-btn{type: 'button', 'data-play': true, 'aria-label': "Reproducir #{post.title}"}
+      %span.icon-play= icon('play', size: 18)
+      %span.icon-pause= icon('pause', size: 18)
+  .track__body
+    .track__head
+      .track__meta
+        = link_to profile_path(post.user), class: 'track__artist' do
+          = avatar_for(post.user, size: 22)
+          %span.truncate= post.user.display_name
+        = link_to post.title, post_path(post), class: 'track__title truncate'
+      %span.eq{'aria-hidden': true}
+        %span{style: 'height:60%'}
+        %span{style: 'height:100%'}
+        %span{style: 'height:40%'}
+      %time.track__time{datetime: post.created_at.iso8601, title: l(post.created_at, format: :long)}
+        = short_time_ago(post.created_at)
+    = waveform(post)
+    .track__foot
+      = render 'shared/like_button', post: post
+      = link_to post_path(post, anchor: 'comentarios'), class: 'like-btn' do
+        = icon('message', size: 16)
+        %span= compact_number(post.comments_count)
+      .track__stats
+        %span.stat.stat--plays{title: 'Reproducciones'}
+          = icon('play', size: 12)
+          = compact_number(post.plays_count)

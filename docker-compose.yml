@@ -2,7 +2,7 @@ version: '3.2.2'
 
 services:
   db:
-    image: mysql
+    image: mysql:8.0
     command: --default-authentication-plugin=mysql_native_password --port 4306
     volumes:
       - db:/var/lib/mysql

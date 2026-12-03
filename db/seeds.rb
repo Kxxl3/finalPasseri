@@ -1,7 +1,111 @@
-# This file should contain all the record creation needed to seed the database with its default values.
-# The data can then be loaded with the bin/rails db:seed command (or created alongside the database with db:setup).
-#
-# Examples:
-#
-#   movies = Movie.create([{ name: 'Star Wars' }, { name: 'Lord of the Rings' }])
-#   Character.create(name: 'Luke', movie: movies.first)
+# Datos de ejemplo para desarrollo: `bin/rails db:seed`
+# Genera usuarios, canciones (audio WAV sintetizado) y portadas PNG sin depender de archivos externos.
+# Todas las cuentas de ejemplo usan la contraseña DEMO_PASSWORD.
+require 'zlib'
+require 'stringio'
+
+DEMO_PASSWORD = 'Passeri123'.freeze
+
+module SeedMedia
+  module_function
+
+  # PNG con degradado diagonal entre dos colores
+  def gradient_png(c1, c2, size: 256)
+    raw = +''
+    size.times do |y|
+      raw << "\x00"
+      size.times do |x|
+        t = (x + y) / (2.0 * (size - 1))
+        3.times { |i| raw << (c1[i] + (c2[i] - c1[i]) * t).round.chr }
+      end
+    end
+    chunk = lambda do |type, data|
+      [data.bytesize].pack('N') + type + data + [Zlib.crc32(type + data)].pack('N')
+    end
+    "\x89PNG\r\n\x1A\n".b +
+      chunk.call('IHDR', [size, size, 8, 2, 0, 0, 0].pack('NNCCCCC')) +
+      chunk.call('IDAT', Zlib::Deflate.deflate(raw.b)) +
+      chunk.call('IEND', '')
+  end
+
+  # WAV mono de 16 bits con una pequeña melodía
+  def melody_wav(notes, seconds: 12, rate: 11_025)
+    total = seconds * rate
+    per_note = total / notes.size
+    samples = Array.new(total) do |i|
+      freq = notes[i / per_note] || notes.last
+      local = (i % per_note).to_f / per_note
+      env = [local * 12, 1].min * (1 - local)**0.6
+      v = Math.sin(2 * Math::PI * freq * i / rate) * 0.55 + Math.sin(2 * Math::PI * freq * 2 * i / rate) * 0.15
+      (v * env * 20_000).round.clamp(-32_768, 32_767)
+    end
+    data = samples.pack('s<*')
+    'RIFF'.b + [36 + data.bytesize].pack('V') + 'WAVE'.b +
+      'fmt '.b + [16, 1, 1, rate, rate * 2, 2, 16].pack('VvvVVvv') +
+      'data'.b + [data.bytesize].pack('V') + data
+  end
+end
+
+if Post.exists?
+  puts 'Ya hay canciones; no se generan datos de ejemplo.'
+  return
+end
+
+palette = [
+  [[124, 92, 255], [255, 95, 162]], [[0, 201, 167], [0, 92, 151]], [[255, 153, 0], [255, 60, 90]],
+  [[40, 40, 70], [120, 200, 255]], [[255, 210, 0], [255, 100, 30]], [[30, 220, 120], [20, 80, 160]],
+  [[200, 80, 255], [40, 20, 90]], [[255, 120, 120], [120, 40, 160]]
+]
+scale = [261.6, 293.7, 329.6, 392.0, 440.0, 523.3, 587.3, 659.3]
+
+artists = [
+  { name: 'Luna Valdés', email: 'luna@passeri.test', bio: 'Indie pop desde Valencia. Canciones para atardeceres.' },
+  { name: 'Marco Ríos', email: 'marco@passeri.test', bio: 'Productor lo-fi. Beats para estudiar y no estudiar.' },
+  { name: 'Nerea Sound', email: 'nerea@passeri.test', bio: 'Electrónica melódica y sintes analógicos.' },
+  { name: 'Los Gorriones', email: 'gorriones@passeri.test', bio: 'Banda de garage rock. Ruido con cariño.' }
+]
+titles = [
+  'Noches de verano', 'Café a las 3am', 'Ciudad de neón', 'Marea alta', 'Polvo de estrellas',
+  'Kilómetro cero', 'Lluvia en Gran Vía', 'Ruido blanco', 'Despegue', 'Azul eléctrico', 'Domingo lento', 'Última parada'
+]
+
+seed_user = lambda do |attrs|
+  User.find_or_create_by!(email: attrs[:email]) do |u|
+    u.assign_attributes(attrs.merge(password: DEMO_PASSWORD, password_confirmation: DEMO_PASSWORD))
+  end
+end
+users = artists.map { |a| seed_user.call(a) }
+demo = seed_user.call(name: 'Demo', email: 'demo@passeri.test', bio: 'Cuenta de pruebas.')
+
+titles.each_with_index do |title, i|
+  user = users[i % users.size]
+  colors = palette[i % palette.size]
+  notes = Array.new(8) { |n| scale[(i * 3 + n * (i % 3 + 2)) % scale.size] }
+  post = user.posts.new(title: title, created_at: (titles.size - i).days.ago + rand(0..600).minutes,
+                        plays_count: rand(5..900))
+  post.file.attach(io: StringIO.new(SeedMedia.melody_wav(notes)), filename: "#{title.parameterize}.wav", content_type: 'audio/wav')
+  post.photo.attach(io: StringIO.new(SeedMedia.gradient_png(*colors)), filename: "#{title.parameterize}.png", content_type: 'image/png')
+  post.save!
+  puts "  ♪ #{title} — #{user.name}"
+end
+
+users.each_with_index do |u, i|
+  u.cover.attach(io: StringIO.new(SeedMedia.gradient_png(*palette[(i + 3) % palette.size], size: 128)),
+                 filename: "cover-#{u.id}.png", content_type: 'image/png')
+end
+
+# Seguidores, "me gusta" y comentarios para que la app no parezca vacía
+everyone = users + [demo]
+everyone.each do |u|
+  (everyone - [u]).sample(2).each do |other|
+    u.send_follow_request_to(other)
+    other.accept_follow_request_of(u)
+  end
+end
+comments = ['¡Temazo! 🔥', 'Me encanta la producción', 'En bucle desde ayer', 'Esto merece más escuchas', 'Qué buen rollo transmite']
+Post.find_each do |post|
+  everyone.sample(rand(1..4)).each { |u| post.upvote_by(u) }
+  (everyone - [post.user]).sample(rand(0..2)).each { |u| post.comments.create!(user: u, content: comments.sample) }
+end
+
+puts "Listo: #{User.count} usuarios, #{Post.count} canciones. Entra con demo@passeri.test / #{DEMO_PASSWORD}"

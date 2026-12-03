@@ -1,0 +1,5 @@
+- liked = liked?(post)
+%div{id: dom_id(post, :like)}
+  = button_to upvote_post_path(post), method: :patch, class: "like-btn#{' is-liked' if liked}", 'aria-pressed': liked.to_s, 'aria-label': (liked ? 'Quitar me gusta' : 'Me gusta') do
+    = icon('heart', size: 16)
+    %span= compact_number(likes_count(post))

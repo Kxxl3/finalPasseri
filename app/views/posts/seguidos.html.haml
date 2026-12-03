@@ -1,8 +1,5 @@
-.tabs
-  %ul
-    %li.is-danger
-      %a{ href: para_ti_path } Para ti
-    %li.is-active
-      %a{ href: seguidos_path } Seguidos
-.tab-content
-= render "partials/seguidos"
+= render 'feed', heading: 'Siguiendo',
+  subheading: 'Lo nuevo de los artistas que sigues.',
+  empty_title: 'Aquí aparecerá la música de quien sigues',
+  empty_text: 'Busca artistas y pulsa «Seguir» para llenar este feed.',
+  empty_action_label: 'Descubrir artistas', empty_action_path: tendencias_path

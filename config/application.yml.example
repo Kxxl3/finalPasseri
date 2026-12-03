@@ -1,0 +1,5 @@
+# Copia este archivo como config/application.yml y rellena tus credenciales de Google OAuth.
+GOOGLE_CLIENT_ID: ""
+GOOGLE_CLIENT_SECRET: ""
+FACEBOOK_ID: ""
+FACEBOOK_SECRET: ""

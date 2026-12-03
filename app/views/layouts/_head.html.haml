@@ -1,0 +1,13 @@
+%meta{charset: 'utf-8'}
+%meta{name: 'viewport', content: 'width=device-width, initial-scale=1, viewport-fit=cover'}
+%title= content_for?(:title) ? "#{yield(:title)} · Passeri" : 'Passeri · Comparte tu música'
+%meta{name: 'description', content: 'Passeri: sube, descubre y comparte música con artistas de todo el mundo.'}
+%meta{name: 'theme-color', content: '#0b0b10'}
+%link{rel: 'icon', type: 'image/png', href: asset_path('icons8-audio-wave-64.png')}
+= csrf_meta_tags
+= csp_meta_tag
+:javascript
+  (function(){try{var t=localStorage.getItem('passeri:theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}})();
+= stylesheet_link_tag 'application', media: 'all', 'data-turbo-track': 'reload'
+= javascript_include_tag 'turbo.min', type: 'module', 'data-turbo-track': 'reload'
+= javascript_include_tag 'application', defer: true, 'data-turbo-track': 'reload'
