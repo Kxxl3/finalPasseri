@@ -5,16 +5,25 @@ class ApplicationController < ActionController::Base
     render 'errors/not_found', status: :not_found, layout: user_signed_in? ? 'application' : 'devise'
   end
 
-  helper_method :liked?, :likes_count
+  helper_method :liked?, :likes_count, :recommended?, :recommenders_for
 
   protected
 
-  # Precarga los "me gusta" de una lista de canciones para evitar N+1 en las vistas
+  # Precarga "me gusta" y recomendaciones de una lista de canciones para evitar N+1 en las vistas
   def load_engagement(posts)
     ids = posts.map(&:id)
     votes = ActsAsVotable::Vote.where(votable_type: 'Post', votable_id: ids, vote_flag: true)
     @like_counts = votes.group(:votable_id).count
     @liked_ids = current_user ? votes.where(voter_type: 'User', voter_id: current_user.id).pluck(:votable_id).to_set : Set.new
+    @recommended_ids = current_user ? current_user.recommendations.where(post_id: ids).pluck(:post_id).to_set : Set.new
+  end
+
+  # Quién de las personas que sigue el usuario ha recomendado cada canción (más reciente primero)
+  def load_followed_recommenders(posts)
+    recs = Recommendation.where(post_id: posts.map(&:id), user_id: current_user.following.select(:id))
+                         .includes(user: { user_photo_attachment: :blob })
+                         .order(created_at: :desc)
+    @followed_recommenders = recs.group_by(&:post_id).transform_values { |list| list.map(&:user) }
   end
 
   def liked?(post)
@@ -27,6 +36,16 @@ class ApplicationController < ActionController::Base
     return @like_counts.fetch(post.id, 0) if @like_counts
 
     post.get_upvotes.size
+  end
+
+  def recommended?(post)
+    return @recommended_ids.include?(post.id) if @recommended_ids
+
+    current_user&.recommendations&.exists?(post_id: post.id)
+  end
+
+  def recommenders_for(post)
+    @followed_recommenders&.fetch(post.id, []) || []
   end
 
   def configure_permitted_parameters

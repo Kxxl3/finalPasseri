@@ -1,0 +1,7 @@
+= turbo_stream.replace dom_id(@post, :recommend) do
+  = render 'shared/recommend_button', post: @post
+- if flash.now[:alert]
+  = turbo_stream.append 'toasts' do
+    .toast.toast--error{role: 'status'}
+      %span.toast__dot
+      %span= flash.now[:alert]

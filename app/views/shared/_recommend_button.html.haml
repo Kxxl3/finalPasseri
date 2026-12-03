@@ -1,0 +1,9 @@
+- unless post.user_id == current_user.id
+  - on = recommended?(post)
+  %div{id: dom_id(post, :recommend)}
+    = button_to recommend_post_path(post), method: :post, class: "like-btn rec-btn#{' is-on' if on}", 'aria-pressed': on.to_s,
+      title: (on ? 'Dejar de recomendar' : 'Recomendar a tus seguidores') do
+      = icon('repeat', size: 16)
+      %span= on ? 'Recomendada' : 'Recomendar'
+      - if post.recommendations_count.positive?
+        %span.rec-btn__count= compact_number(post.recommendations_count)

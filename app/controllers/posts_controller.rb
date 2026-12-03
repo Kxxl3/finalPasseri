@@ -2,12 +2,14 @@ class PostsController < ApplicationController
   PER_PAGE = 12
 
   before_action :authenticate_user!
-  before_action :set_post, only: %i[show edit update destroy upvote play]
+  before_action :set_post, only: %i[show edit update destroy upvote recommend play]
   before_action :authorize_owner!, only: %i[edit update destroy]
 
+  # Recomendaciones de quien sigues primero, luego lo más reciente (sin tus canciones)
   def para_ti
-    @posts = Post.recent.with_assets.page(params[:page]).per(PER_PAGE)
+    @posts = Post.for_you(current_user).with_assets.page(params[:page]).per(PER_PAGE)
     load_feed_extras
+    load_followed_recommenders(@posts)
   end
 
   def seguidos
@@ -68,6 +70,24 @@ class PostsController < ApplicationController
     respond_to do |format|
       format.turbo_stream
       format.html { redirect_back fallback_location: post_path(@post), status: :see_other }
+    end
+  end
+
+  # Recomendar / dejar de recomendar una canción a tus seguidores
+  def recommend
+    existing = current_user.recommendations.find_by(post: @post)
+    if existing
+      existing.destroy
+    else
+      rec = current_user.recommendations.create(post: @post)
+      flash.now[:alert] = rec.errors.full_messages.to_sentence if rec.errors.any?
+    end
+    @post.reload
+    load_engagement([@post])
+
+    respond_to do |format|
+      format.turbo_stream
+      format.html { redirect_back fallback_location: post_path(@post), alert: flash.now[:alert], status: :see_other }
     end
   end
 

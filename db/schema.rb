@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema.define(version: 2026_12_03_120000) do
+ActiveRecord::Schema.define(version: 2026_12_04_100000) do
 
   create_table "active_storage_attachments", charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
     t.string "name", null: false
@@ -82,9 +82,21 @@ ActiveRecord::Schema.define(version: 2026_12_03_120000) do
     t.string "slug"
     t.integer "plays_count", default: 0, null: false
     t.integer "comments_count", default: 0, null: false
+    t.integer "recommendations_count", default: 0, null: false
     t.index ["created_at"], name: "index_posts_on_created_at"
     t.index ["slug"], name: "index_posts_on_slug", unique: true
     t.index ["user_id"], name: "index_posts_on_user_id"
+  end
+
+  create_table "recommendations", charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.bigint "post_id", null: false
+    t.datetime "created_at", precision: 6, null: false
+    t.datetime "updated_at", precision: 6, null: false
+    t.index ["post_id"], name: "index_recommendations_on_post_id"
+    t.index ["user_id", "created_at"], name: "index_recommendations_on_user_id_and_created_at"
+    t.index ["user_id", "post_id"], name: "index_recommendations_on_user_id_and_post_id", unique: true
+    t.index ["user_id"], name: "index_recommendations_on_user_id"
   end
 
   create_table "users", charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
@@ -125,4 +137,6 @@ ActiveRecord::Schema.define(version: 2026_12_03_120000) do
   add_foreign_key "comments", "posts", on_delete: :cascade
   add_foreign_key "comments", "users"
   add_foreign_key "posts", "users"
+  add_foreign_key "recommendations", "posts", on_delete: :cascade
+  add_foreign_key "recommendations", "users", on_delete: :cascade
 end
