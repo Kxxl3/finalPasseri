@@ -644,3 +644,113 @@ button { font: inherit; color: inherit; }
 .notif__quote { color: var(--text-2); margin-top: 2px; }
 .notif__thumb { width: 44px; height: 44px; border-radius: 8px; overflow: hidden; flex-shrink: 0; }
 .notif__day { font-size: 12px; text-transform: uppercase; letter-spacing: .1em; color: var(--text-3); font-weight: 700; padding: 14px 12px 6px; }
+
+/* ---------- Píos ---------- */
+.pio-list { display: flex; flex-direction: column; margin-top: 16px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; }
+.panel.pio-list { padding: 0; }
+.pio { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 14px; padding: 18px 20px; border-bottom: 1px solid var(--border); transition: background .15s; }
+.pio:last-child { border-bottom: 0; }
+.pio:hover { background: color-mix(in srgb, var(--surface-hover) 40%, transparent); }
+.pio-single .pio { padding: 0; }
+.pio-single .pio:hover { background: none; }
+.pio-single .pio__body { font-size: 18px; }
+.pio__main { min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.pio__head { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 14px; }
+.pio__name { font-weight: 700; color: var(--text); flex-shrink: 1; }
+.pio__name:hover { text-decoration: underline; text-underline-offset: 3px; }
+.pio__head .subtle { flex-shrink: 0; }
+.pio__head .subtle.truncate { flex-shrink: 1; min-width: 0; }
+.pio__head a.subtle:hover { color: var(--text-2); }
+.dot { width: 3px; height: 3px; border-radius: 9px; background: var(--text-3); flex-shrink: 0; }
+.pio__body { font-size: 15px; line-height: 1.55; color: var(--text); overflow-wrap: anywhere; }
+.pio__body p + p { margin-top: 8px; }
+.pio__actions { display: flex; align-items: center; gap: 8px; margin-top: 2px; flex-wrap: wrap; }
+.like-btn--icon { padding: 0 10px; }
+
+/* Fragmento citado */
+.clip {
+  --progress: 0%;
+  display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 14px; align-items: center;
+  padding: 12px; border-radius: var(--radius); border: 1px solid var(--border);
+  background: linear-gradient(135deg, var(--accent-soft), transparent 60%), var(--surface-2);
+  transition: border-color .2s;
+}
+.clip:hover { border-color: var(--border-strong); }
+.clip.is-current { border-color: color-mix(in srgb, var(--accent) 55%, var(--border)); }
+.clip__art { position: relative; width: 76px; height: 76px; border-radius: 10px; overflow: hidden; background: var(--surface-2); }
+.clip__art .play-btn { position: absolute; inset: 0; margin: auto; width: 40px; height: 40px; }
+.clip__info { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.clip__meta { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.clip__title { font-family: var(--font-display); font-weight: 600; font-size: 15px; min-width: 0; }
+.clip__title:hover { text-decoration: underline; text-underline-offset: 3px; }
+.clip__time { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; flex-shrink: 0; padding: 2px 8px; border-radius: 99px; background: var(--accent-soft); color: var(--accent-text); font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.clip__artist { color: var(--text-2); font-size: 13px; }
+.clip__artist:hover { color: var(--text); }
+.wave--clip { height: 34px; margin-top: 6px; }
+.clip--gone { display: flex; gap: 8px; grid-template-columns: none; color: var(--text-3); font-size: 13px; background: var(--surface-2); }
+
+/* Compositor */
+.composer-panel { padding: 16px 20px; }
+.composer__row { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 14px; }
+.composer__field { min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+.composer__input {
+  width: 100%; resize: none; border: 0; background: transparent; color: var(--text);
+  font: inherit; font-size: 18px; line-height: 1.45; padding: 10px 0; min-height: 52px; field-sizing: content;
+}
+.composer__input:focus { outline: none; }
+.composer__input::placeholder { color: var(--text-3); }
+.composer__bar { display: flex; align-items: center; gap: 10px; padding-top: 12px; margin-top: 12px; border-top: 1px solid var(--border); }
+.composer__bar .counter { align-self: center; white-space: nowrap; }
+.composer .form-errors { margin-bottom: 12px; }
+
+.clip-editor { border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; background: var(--surface-2); display: flex; flex-direction: column; gap: 12px; }
+.clip-editor[hidden], .song-picker[hidden] { display: none; }
+.clip-editor__head { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.clip-editor__art { width: 44px; height: 44px; border-radius: 8px; overflow: hidden; background: var(--surface-hover); flex-shrink: 0; }
+.clip-editor__art img { width: 100%; height: 100%; object-fit: cover; }
+.clip-editor__meta { min-width: 0; flex: 1; display: flex; flex-direction: column; }
+.clip-editor__wave { position: relative; height: 64px; cursor: ew-resize; touch-action: none; user-select: none; }
+.clip-editor__wave .wave { height: 64px; cursor: inherit; pointer-events: none; }
+.clip-editor__wave .wave__fill { display: none; }
+.clip-editor__window {
+  position: absolute; top: -4px; bottom: -4px; left: 0; width: 0; z-index: 1; pointer-events: none;
+  border: 2px solid var(--accent); border-radius: 8px; background: color-mix(in srgb, var(--accent) 22%, transparent);
+  box-shadow: 0 0 0 9999px color-mix(in srgb, var(--surface-2) 55%, transparent);
+  opacity: 0; transition: opacity .2s;
+}
+.clip-editor__window.is-ready { opacity: 1; }
+.clip-editor__wave { overflow: hidden; border-radius: 8px; padding: 4px 0; }
+.clip-editor__playhead { position: absolute; top: 0; bottom: 0; width: 2px; left: 0; background: var(--text); border-radius: 2px; z-index: 2; pointer-events: none; opacity: 0; }
+.clip-editor__playhead.is-visible { opacity: .9; }
+.clip-editor__controls { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.clip-editor__controls .play-btn { width: 40px; height: 40px; box-shadow: none; }
+.clip-editor__range { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.clip-editor__range strong { font-variant-numeric: tabular-nums; }
+
+.seg { display: inline-flex; padding: 3px; gap: 2px; border-radius: 99px; background: var(--surface); border: 1px solid var(--border); }
+.seg__btn { border: 0; background: none; color: var(--text-2); font: inherit; font-size: 12px; font-weight: 700; padding: 6px 10px; border-radius: 99px; cursor: pointer; }
+.seg__btn:hover { color: var(--text); }
+.seg__btn.is-active { background: var(--text); color: var(--bg); }
+
+.song-picker { border: 1px solid var(--border); border-radius: var(--radius); padding: 10px; background: var(--surface-2); display: flex; flex-direction: column; gap: 8px; }
+.song-picker__results { display: flex; flex-direction: column; max-height: 300px; overflow-y: auto; }
+.song-picker__results:empty::before { content: 'Cargando…'; color: var(--text-3); font-size: 13px; padding: 12px; }
+.song-pick { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 8px; border: 0; border-radius: 10px; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.song-pick:hover, .song-pick:focus-visible { background: var(--surface-hover); }
+.song-pick__art { width: 40px; height: 40px; border-radius: 8px; overflow: hidden; }
+.song-pick .icon { color: var(--text-3); }
+
+.howto { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 10px; color: var(--text-2); font-size: 14px; }
+.howto li::marker { color: var(--accent-text); font-weight: 700; }
+.notif__kind--quote { background: #f59e0b; }
+
+@media (max-width: 900px) {
+  .hide-sm { display: none; }
+  .pio { padding: 16px; gap: 12px; }
+  .composer__input { font-size: 16px; }
+  .clip { grid-template-columns: 60px minmax(0, 1fr); gap: 12px; }
+  .clip__art { width: 60px; height: 60px; }
+  .clip__meta { flex-direction: column; align-items: flex-start; gap: 4px; }
+  .clip__time { margin-left: 0; order: 3; }
+  .clip__meta .clip__title { max-width: 100%; }
+}

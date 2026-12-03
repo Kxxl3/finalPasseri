@@ -8,6 +8,7 @@ class User < ApplicationRecord
 
   has_many :posts, dependent: :destroy
   has_many :comments, dependent: :destroy
+  has_many :pios, dependent: :destroy
   has_many :recommendations, dependent: :destroy
   has_many :recommended_posts, -> { order('recommendations.created_at DESC') },
            through: :recommendations, source: :post

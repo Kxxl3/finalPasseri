@@ -1,0 +1,12 @@
+- content_for :title, 'Nuevo pío'
+- content_for :content_class, 'content--narrow'
+.page-head
+  %div
+    %h1 Nuevo pío
+    %p
+      - if @preset_post
+        Citando «#{@preset_post.title}» de #{@preset_post.user.display_name}. Ajusta el momento y cuéntale al mundo por qué.
+      - else
+        Escribe algo y, si quieres, cita el trozo de una canción.
+.panel.composer-panel
+  = render 'pios/composer', pio: @pio, preset_post: @preset_post, preset_start: @preset_start

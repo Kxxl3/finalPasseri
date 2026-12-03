@@ -1,0 +1,42 @@
+- content_for :title, 'Inicio'
+.page-head
+  %div
+    %h1 Inicio
+    %p Lo que se está escuchando y comentando en Passeri.
+  %nav.tabs{'aria-label': 'Píos'}
+    = link_to 'Todos', authenticated_root_path, class: "tab#{' is-active' if @tab == :todos}"
+    = link_to 'Siguiendo', siguiendo_pios_path, class: "tab#{' is-active' if @tab == :siguiendo}"
+
+.feed-layout
+  %section
+    .panel.composer-panel
+      = render 'pios/composer', pio: @pio, return_to: (@tab == :siguiendo ? siguiendo_pios_path : authenticated_root_path)
+    - if @pios.any?
+      .pio-list
+        = render partial: 'pios/pio', collection: @pios
+      = paginate @pios, window: 2
+    - elsif @tab == :siguiendo
+      = render 'shared/empty', icon: 'users', title: 'Nada por aquí todavía',
+        text: 'Cuando las personas que sigues publiquen píos, aparecerán aquí.', action_label: 'Ver todos los píos', action_path: authenticated_root_path
+    - else
+      = render 'shared/empty', icon: 'message', title: 'Sé quien rompa el silencio',
+        text: 'Escribe el primer pío y cita tu momento favorito de una canción.'
+
+  %aside.aside
+    .panel
+      %h2.section-title Cómo funciona un pío
+      %ol.howto
+        %li Escribe lo que quieras (hasta 280 caracteres).
+        %li
+          Pulsa
+          %strong Añadir fragmento
+          y elige una canción.
+        %li Arrastra sobre la onda para quedarte con tu momento favorito.
+    - if @trending_sidebar.present?
+      .panel
+        %h2.section-title
+          Lo más escuchado
+          = link_to 'Ver todo', tendencias_path
+        .mini-list
+          - @trending_sidebar.each_with_index do |post, i|
+            = render 'shared/mini_track', post: post, rank: i + 1

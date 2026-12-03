@@ -1,0 +1,16 @@
+- if songs.empty?
+  %p.subtle{style: 'padding:12px'}
+    No hay canciones que coincidan con «#{query}».
+- else
+  - unless query.present?
+    .subtle{style: 'padding:4px 8px 8px'} Las más escuchadas
+  - songs.each do |post|
+    %button.song-pick{type: 'button', 'data-song-pick': true,
+      data: { id: post.id, title: post.title, artist: post.user.display_name, src: url_for(post.file),
+              cover: (post.photo.attached? ? url_for(post.photo) : '') }}
+      .song-pick__art= cover_for(post)
+      %span.truncate
+        %strong.truncate{style: 'display:block'}= post.title
+        %span.subtle= post.user.display_name
+      = icon('plus', size: 16)
+      %template= waveform(post, bars: 96)

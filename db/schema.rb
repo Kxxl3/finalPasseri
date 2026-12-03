@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema.define(version: 2026_12_04_120000) do
+ActiveRecord::Schema.define(version: 2026_12_05_100000) do
 
   create_table "active_storage_attachments", charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
     t.string "name", null: false
@@ -72,10 +72,26 @@ ActiveRecord::Schema.define(version: 2026_12_04_120000) do
     t.datetime "updated_at", precision: 6, null: false
     t.bigint "actor_id"
     t.bigint "post_id"
+    t.bigint "pio_id"
     t.index ["read_at"], name: "index_notifications_on_read_at"
     t.index ["recipient_type", "recipient_id", "read_at"], name: "index_notifications_on_recipient_and_read"
     t.index ["recipient_type", "recipient_id"], name: "index_notifications_on_recipient"
+    t.index ["type", "actor_id", "pio_id"], name: "index_notifications_on_type_and_actor_id_and_pio_id"
     t.index ["type", "actor_id", "post_id"], name: "index_notifications_on_type_and_actor_id_and_post_id"
+  end
+
+  create_table "pios", charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.text "body", null: false
+    t.bigint "post_id"
+    t.decimal "clip_start", precision: 8, scale: 2
+    t.decimal "clip_end", precision: 8, scale: 2
+    t.decimal "track_duration", precision: 8, scale: 2
+    t.datetime "created_at", precision: 6, null: false
+    t.datetime "updated_at", precision: 6, null: false
+    t.index ["created_at"], name: "index_pios_on_created_at"
+    t.index ["post_id"], name: "index_pios_on_post_id"
+    t.index ["user_id"], name: "index_pios_on_user_id"
   end
 
   create_table "posts", charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
@@ -87,6 +103,7 @@ ActiveRecord::Schema.define(version: 2026_12_04_120000) do
     t.integer "plays_count", default: 0, null: false
     t.integer "comments_count", default: 0, null: false
     t.integer "recommendations_count", default: 0, null: false
+    t.integer "pios_count", default: 0, null: false
     t.index ["created_at"], name: "index_posts_on_created_at"
     t.index ["slug"], name: "index_posts_on_slug", unique: true
     t.index ["user_id"], name: "index_posts_on_user_id"
@@ -140,6 +157,8 @@ ActiveRecord::Schema.define(version: 2026_12_04_120000) do
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
   add_foreign_key "comments", "posts", on_delete: :cascade
   add_foreign_key "comments", "users"
+  add_foreign_key "pios", "posts", on_delete: :nullify
+  add_foreign_key "pios", "users", on_delete: :cascade
   add_foreign_key "posts", "users"
   add_foreign_key "recommendations", "posts", on_delete: :cascade
   add_foreign_key "recommendations", "users", on_delete: :cascade

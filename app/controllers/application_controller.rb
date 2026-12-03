@@ -6,9 +6,26 @@ class ApplicationController < ActionController::Base
     render 'errors/not_found', status: :not_found, layout: 'application'
   end
 
-  helper_method :liked?, :likes_count, :recommended?, :recommenders_for
+  helper_method :liked?, :likes_count, :recommended?, :recommenders_for, :pio_liked?, :pio_likes_count
 
   protected
+
+  # Igual que load_engagement pero para píos
+  def load_pio_engagement(pios)
+    votes = ActsAsVotable::Vote.where(votable_type: 'Pio', votable_id: pios.map(&:id), vote_flag: true)
+    @pio_like_counts = votes.group(:votable_id).count
+    @pio_liked_ids = current_user ? votes.where(voter_type: 'User', voter_id: current_user.id).pluck(:votable_id).to_set : Set.new
+  end
+
+  def pio_liked?(pio)
+    return @pio_liked_ids.include?(pio.id) if @pio_liked_ids
+
+    current_user&.voted_up_on?(pio)
+  end
+
+  def pio_likes_count(pio)
+    @pio_like_counts ? @pio_like_counts.fetch(pio.id, 0) : pio.get_upvotes.size
+  end
 
   # Precarga "me gusta" y recomendaciones de una lista de canciones para evitar N+1 en las vistas
   def load_engagement(posts)
@@ -62,6 +79,6 @@ class ApplicationController < ActionController::Base
   end
 
   def after_sign_in_path_for(resource)
-    stored_location_for(resource) || para_ti_path
+    stored_location_for(resource) || authenticated_root_path
   end
 end

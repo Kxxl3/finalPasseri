@@ -81,10 +81,45 @@ seed_notifications = lambda do
   puts "  🔔 #{Notification.count} notificaciones"
 end
 
+# Píos de ejemplo, varios citando un fragmento de una canción (las de ejemplo duran 12 s)
+seed_pios = lambda do
+  return if Pio.exists?
+
+  texts = [
+    'Este momento me pone los pelos de punta 🙌',
+    'Escuchad lo que pasa justo aquí. No puedo dejar de ponerlo.',
+    'El arranque de esta canción es otra cosa',
+    'Si solo vas a escuchar 10 segundos hoy, que sean estos',
+    'Ese cambio de acorde… 🤯',
+    'Banda sonora oficial de mi lunes',
+    'Alguien más lleva toda la semana con esto en bucle?',
+    'Lo que daría por escuchar esto en directo'
+  ]
+  plain = ['Buscando música nueva para el finde, ¿recomendaciones?', 'Hoy toca sesión de estudio. Auriculares puestos 🎧',
+           'Subiendo algo nuevo esta semana, atentos 👀']
+  users = User.all.to_a
+  posts = Post.includes(:user).to_a
+  texts.each_with_index do |body, i|
+    post = posts.sample
+    author = (users - [post.user]).sample
+    start = rand(0.0..5.0).round(1)
+    pio = author.pios.create!(body: body, post: post, clip_start: start, clip_end: (start + rand(5..7)).round(1),
+                              track_duration: 12, created_at: (i * 5 + rand(1..4)).hours.ago)
+    QuoteNotification.notify(recipient: post.user, actor: author, post: post, pio: pio)
+    Notification.order(:id).last&.update_columns(created_at: pio.created_at, updated_at: pio.created_at)
+    users.sample(rand(0..4)).each { |u| pio.upvote_by(u) unless u == author }
+  end
+  plain.each_with_index do |body, i|
+    users.sample.pios.create!(body: body, created_at: (i * 9 + 3).hours.ago)
+  end
+  puts "  💬 #{Pio.count} píos"
+end
+
 if Post.exists?
   puts 'Ya hay canciones; no se generan canciones de ejemplo.'
   seed_recommendations.call
   seed_notifications.call
+  seed_pios.call
   return
 end
 
@@ -147,5 +182,6 @@ end
 
 seed_recommendations.call
 seed_notifications.call
+seed_pios.call
 
 puts "Listo: #{User.count} usuarios, #{Post.count} canciones. Entra con demo@passeri.test / #{DEMO_PASSWORD}"

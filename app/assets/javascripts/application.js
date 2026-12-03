@@ -33,7 +33,7 @@
       audio.addEventListener('play', function () { self.render(); self.countPlay(); });
       audio.addEventListener('pause', function () { self.render(); });
       audio.addEventListener('ended', function () { self.next(true); });
-      audio.addEventListener('timeupdate', function () { self.progress(); });
+      audio.addEventListener('timeupdate', function () { self.checkClipEnd(); self.progress(); });
       audio.addEventListener('loadedmetadata', function () { self.progress(); });
       audio.addEventListener('volumechange', function () { self.syncVolume(); });
 
@@ -59,17 +59,35 @@
           artist: node.dataset.trackArtist,
           cover: node.dataset.trackCover,
           url: node.dataset.trackUrl,
-          playUrl: node.dataset.trackPlayUrl
+          playUrl: node.dataset.trackPlayUrl,
+          clipStart: node.dataset.clipStart ? parseFloat(node.dataset.clipStart) : null,
+          clipEnd: node.dataset.clipEnd ? parseFloat(node.dataset.clipEnd) : null
         });
         return list;
       }, []);
     },
 
+    // Tramo que suena: la canción entera o, en un pío, solo el fragmento citado
+    span: function (t) {
+      var dur = this.audio.duration || 0;
+      if (t && t.clipStart != null && t.clipEnd != null) {
+        return { start: t.clipStart, end: dur ? Math.min(t.clipEnd, dur) : t.clipEnd, clip: true };
+      }
+      return { start: 0, end: dur, clip: false };
+    },
+
+    seekRatio: function (ratio) {
+      var s = this.span(this.current);
+      if (s.end > s.start) this.audio.currentTime = s.start + (s.end - s.start) * ratio;
+    },
+
     playFromNode: function (node, startRatio) {
       var id = node.dataset.trackId;
       var audio = this.audio;
+      document.dispatchEvent(new CustomEvent('passeri:player-start'));
       if (this.current && this.current.id === id) {
-        if (startRatio != null && audio.duration) { audio.currentTime = audio.duration * startRatio; audio.play(); return; }
+        if (startRatio != null && audio.duration) { this.seekRatio(startRatio); audio.play(); return; }
+        if (audio.paused) this.rewindIfDone();
         audio.paused ? audio.play() : audio.pause();
         return;
       }
@@ -82,11 +100,12 @@
       var t = this.current;
       if (!t) return;
       var audio = this.audio;
+      var self = this;
       audio.src = t.src;
-      if (startRatio) {
+      if (startRatio || t.clipStart != null) {
         audio.addEventListener('loadedmetadata', function once() {
           audio.removeEventListener('loadedmetadata', once);
-          audio.currentTime = audio.duration * startRatio;
+          self.seekRatio(startRatio || 0);
         });
       }
       audio.play().catch(function () {});
@@ -115,17 +134,35 @@
         if (first) this.playFromNode(first);
         return;
       }
+      if (audio.paused) this.rewindIfDone();
       audio.paused ? audio.play() : audio.pause();
+    },
+
+    // Un fragmento que ya terminó vuelve a empezar al darle a play
+    rewindIfDone: function () {
+      var s = this.span(this.current);
+      var now = this.audio.currentTime;
+      if (s.clip && (now >= s.end - 0.25 || now < s.start - 0.5)) this.audio.currentTime = s.start;
+    },
+
+    // Corta el fragmento al llegar a su final
+    checkClipEnd: function () {
+      var s = this.span(this.current);
+      if (s.clip && s.end && this.audio.currentTime >= s.end) {
+        this.audio.pause();
+        this.audio.currentTime = s.end;
+      }
     },
 
     next: function (auto) {
       if (this.index < this.queue.length - 1) { this.index++; this.load(); }
-      else if (auto) { this.audio.currentTime = 0; this.render(); }
+      else if (auto) { this.audio.currentTime = this.span(this.current).start; this.render(); }
     },
 
     prev: function () {
       var audio = this.audio;
-      if (audio.currentTime > 3 || this.index <= 0) { audio.currentTime = 0; return; }
+      var s = this.span(this.current);
+      if (audio.currentTime > s.start + 3 || this.index <= 0) { audio.currentTime = s.start; return; }
       this.index--; this.load();
     },
 
@@ -159,8 +196,9 @@
     progress: function () {
       var audio = this.audio, t = this.current;
       if (!audio || !t) return;
-      var dur = audio.duration || 0, cur = audio.currentTime || 0;
-      var pct = dur ? (cur / dur) * 100 : 0;
+      var s = this.span(t);
+      var dur = Math.max(s.end - s.start, 0), cur = Math.max((audio.currentTime || 0) - s.start, 0);
+      var pct = dur ? Math.min(cur / dur, 1) * 100 : 0;
       var seek = $('[data-player-seek]');
       if (seek && !seek.dataset.dragging) { seek.value = pct; seek.style.setProperty('--val', pct + '%'); }
       var c = $('[data-player-current]'), d = $('[data-player-duration]');
@@ -225,8 +263,7 @@
   document.addEventListener('change', function (e) {
     var t = e.target;
     if (t.matches('[data-player-seek]')) {
-      var a = Player.audio;
-      if (a.duration) a.currentTime = (t.value / 100) * a.duration;
+      if (Player.audio.duration) Player.seekRatio(t.value / 100);
       delete t.dataset.dragging;
     } else if (t.matches('.dropzone input[type=file]')) {
       showFile(t);
@@ -395,6 +432,227 @@
       }, 0);
     });
   });
+
+  /* ------------------------------------------------------------------ */
+  /* Compositor de píos: elegir canción y el fragmento que se cita       */
+  /* ------------------------------------------------------------------ */
+  var previews = [];
+
+  function clipState(form) {
+    if (!form._clip) form._clip = { start: 0, length: 15, duration: 0, audio: null };
+    return form._clip;
+  }
+
+  function setField(form, name, value) {
+    var f = $('[data-clip-field="' + name + '"]', form);
+    if (f) f.value = value;
+  }
+
+  function stopPreviews() {
+    previews.forEach(function (a) { if (!a.paused) a.pause(); });
+  }
+
+  function updateClip(form) {
+    var st = clipState(form);
+    var dur = st.duration;
+    var len = dur ? Math.min(st.length, dur) : st.length;
+    if (dur) st.start = Math.min(Math.max(st.start, 0), Math.max(dur - len, 0));
+    else st.start = Math.max(st.start, 0);
+    setField(form, 'clip_start', st.start.toFixed(2));
+    setField(form, 'clip_end', (st.start + len).toFixed(2));
+    setField(form, 'track_duration', dur ? dur.toFixed(2) : '');
+    var win = $('[data-editor-window]', form);
+    if (win) {
+      win.style.left = dur ? (st.start / dur) * 100 + '%' : '0';
+      win.style.width = dur ? (len / dur) * 100 + '%' : '0';
+      win.classList.toggle('is-ready', !!dur);
+    }
+    var label = $('[data-editor-range]', form);
+    if (label) label.textContent = fmt(st.start) + ' – ' + fmt(st.start + len) + ' · ' + Math.round(len) + ' s';
+  }
+
+  function selectSong(form, song, waveHTML) {
+    var st = clipState(form);
+    if (st.audio) { st.audio.pause(); previews.splice(previews.indexOf(st.audio), 1); }
+    st.duration = 0;
+    st.start = song.start != null ? Math.max(parseFloat(song.start) || 0, 0) : 0;
+    if (song.length) {
+      st.length = Math.round(parseFloat(song.length));
+      $$('[data-clip-length]', form).forEach(function (b) { b.classList.toggle('is-active', parseInt(b.dataset.clipLength, 10) === st.length); });
+    }
+
+    setField(form, 'post_id', song.id);
+    var editor = $('[data-clip-editor]', form);
+    $('[data-editor-title]', editor).textContent = song.title;
+    $('[data-editor-artist]', editor).textContent = song.artist;
+    $('[data-editor-art]', editor).innerHTML = song.cover ? '<img alt="" src="' + song.cover + '">' : '';
+    var wave = $('[data-editor-wave]', editor);
+    $$('.wave', wave).forEach(function (w) { w.remove(); });
+    if (waveHTML) wave.insertAdjacentHTML('afterbegin', waveHTML);
+    $$('[data-wave]', wave).forEach(function (w) { w.removeAttribute('data-wave'); w.removeAttribute('title'); });
+
+    var audio = new Audio();
+    audio.preload = 'metadata';
+    audio.src = song.src;
+    st.audio = audio;
+    previews.push(audio);
+    var btn = $('[data-clip-preview]', editor);
+    var head = $('[data-editor-playhead]', editor);
+    audio.addEventListener('loadedmetadata', function () {
+      st.duration = audio.duration || 0;
+      // Si llega un segundo concreto (?t=84), el fragmento empieza un poco antes
+      if (song.start != null && !song.length && st.start > 0) st.start = Math.max(st.start - 2, 0);
+      updateClip(form);
+    });
+    audio.addEventListener('timeupdate', function () {
+      if (st.duration) head.style.left = (audio.currentTime / st.duration) * 100 + '%';
+      var end = st.start + Math.min(st.length, st.duration || st.length);
+      if (audio.currentTime >= end) audio.pause();
+    });
+    audio.addEventListener('play', function () { btn.classList.add('is-playing'); head.classList.add('is-visible'); });
+    audio.addEventListener('pause', function () { btn.classList.remove('is-playing'); });
+
+    editor.hidden = false;
+    $('[data-song-picker]', form).hidden = true;
+    var add = $('[data-composer-add] span', form);
+    if (add) add.textContent = 'Cambiar canción';
+    updateClip(form);
+  }
+
+  function removeSong(form) {
+    var st = clipState(form);
+    if (st.audio) st.audio.pause();
+    ['post_id', 'clip_start', 'clip_end', 'track_duration'].forEach(function (n) { setField(form, n, ''); });
+    $('[data-clip-editor]', form).hidden = true;
+    var add = $('[data-composer-add] span', form);
+    if (add) add.textContent = 'Añadir fragmento';
+  }
+
+  function loadSongs(picker, query) {
+    var box = $('[data-song-results]', picker);
+    var url = picker.dataset.url + '?q=' + encodeURIComponent(query || '');
+    picker._req = url;
+    fetch(url, { headers: { Accept: 'text/html' }, credentials: 'same-origin' })
+      .then(function (r) { return r.text(); })
+      .then(function (html) { if (picker._req === url) box.innerHTML = html; })
+      .catch(function () { box.innerHTML = '<p class="subtle" style="padding:12px">No se pudo buscar. Inténtalo de nuevo.</p>'; });
+  }
+
+  document.addEventListener('click', function (e) {
+    var form = e.target.closest('form[data-composer]');
+    if (!form) return;
+
+    if (e.target.closest('[data-composer-add]')) {
+      var picker = $('[data-song-picker]', form);
+      picker.hidden = !picker.hidden;
+      if (!picker.hidden) {
+        if (!$('[data-song-results]', picker).children.length) loadSongs(picker, '');
+        $('[data-song-search]', picker).focus();
+      }
+      return;
+    }
+    var pick = e.target.closest('[data-song-pick]');
+    if (pick) {
+      var tpl = $('template', pick);
+      selectSong(form, pick.dataset, tpl ? tpl.innerHTML : '');
+      return;
+    }
+    if (e.target.closest('[data-clip-remove]')) return removeSong(form);
+
+    var len = e.target.closest('[data-clip-length]');
+    if (len) {
+      var st = clipState(form);
+      st.length = parseInt(len.dataset.clipLength, 10);
+      $$('[data-clip-length]', form).forEach(function (b) { b.classList.toggle('is-active', b === len); });
+      updateClip(form);
+      return;
+    }
+    if (e.target.closest('[data-clip-preview]')) {
+      var s = clipState(form);
+      if (!s.audio) return;
+      if (s.audio.paused) {
+        if (Player.audio && !Player.audio.paused) Player.audio.pause();
+        stopPreviews();
+        s.audio.currentTime = s.start;
+        s.audio.play().catch(function () {});
+      } else {
+        s.audio.pause();
+      }
+    }
+  });
+
+  // Arrastrar sobre la onda mueve el fragmento (centrado donde está el dedo/ratón)
+  function dragClip(e, wave) {
+    var form = wave.closest('form[data-composer]');
+    var st = clipState(form);
+    if (!st.duration) return;
+    var rect = wave.getBoundingClientRect();
+    var ratio = Math.min(Math.max((e.clientX - rect.left) / rect.width, 0), 1);
+    st.start = ratio * st.duration - Math.min(st.length, st.duration) / 2;
+    updateClip(form);
+  }
+  document.addEventListener('pointerdown', function (e) {
+    var wave = e.target.closest('[data-editor-wave]');
+    if (!wave) return;
+    e.preventDefault();
+    wave.setPointerCapture(e.pointerId);
+    wave._dragging = true;
+    dragClip(e, wave);
+  });
+  document.addEventListener('pointermove', function (e) {
+    var wave = e.target.closest && e.target.closest('[data-editor-wave]');
+    if (wave && wave._dragging) dragClip(e, wave);
+  });
+  document.addEventListener('pointerup', function (e) {
+    var wave = e.target.closest && e.target.closest('[data-editor-wave]');
+    if (!wave || !wave._dragging) return;
+    wave._dragging = false;
+    // Al soltar, se escucha el fragmento elegido
+    var st = clipState(wave.closest('form[data-composer]'));
+    if (st.audio) {
+      if (Player.audio && !Player.audio.paused) Player.audio.pause();
+      stopPreviews();
+      st.audio.currentTime = st.start;
+      st.audio.play().catch(function () {});
+    }
+  });
+
+  var searchTimer;
+  document.addEventListener('input', function (e) {
+    if (!e.target.matches('[data-song-search]')) return;
+    var picker = e.target.closest('[data-song-picker]');
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(function () { loadSongs(picker, e.target.value.trim()); }, 250);
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && e.target.matches('[data-song-search]')) e.preventDefault();
+  });
+
+  document.addEventListener('passeri:player-start', stopPreviews);
+  document.addEventListener('turbo:before-visit', stopPreviews);
+  // "Citar momento" en la página de una canción: lleva el segundo que está sonando
+  document.addEventListener('click', function (e) {
+    var link = e.target.closest('[data-quote-link]');
+    if (!link) return;
+    var node = link.closest('[data-track-id]');
+    var cur = Player.current;
+    if (!node || !cur || cur.id !== node.dataset.trackId || !Player.audio.currentTime) return;
+    var url = new URL(link.href, location.href);
+    url.searchParams.set('t', Math.floor(Player.audio.currentTime));
+    link.href = url.toString();
+  });
+
+  function initComposers() {
+    $$('form[data-composer][data-preset]').forEach(function (form) {
+      if (form._presetDone || !form.dataset.preset) return;
+      form._presetDone = true;
+      var tpl = $('template[data-preset-wave]', form);
+      try { selectSong(form, JSON.parse(form.dataset.preset), tpl ? tpl.innerHTML : ''); } catch (err) { /* sin preset */ }
+    });
+  }
+  document.addEventListener('turbo:load', initComposers);
+  if (document.readyState !== 'loading') initComposers();
+  else document.addEventListener('DOMContentLoaded', initComposers);
 
   window.PasseriPlayer = Player;
 })();

@@ -1,0 +1,10 @@
+- liked = pio_liked?(pio)
+%div{id: dom_id(pio, :like)}
+  - if user_signed_in?
+    = button_to upvote_pio_path(pio), method: :patch, class: "like-btn#{' is-liked' if liked}", 'aria-pressed': liked.to_s, 'aria-label': (liked ? 'Quitar me gusta' : 'Me gusta') do
+      = icon('heart', size: 16)
+      %span= compact_number(pio_likes_count(pio))
+  - else
+    = link_to new_user_session_path, class: 'like-btn', title: 'Inicia sesión para dar «me gusta»', data: { turbo: false } do
+      = icon('heart', size: 16)
+      %span= compact_number(pio_likes_count(pio))
