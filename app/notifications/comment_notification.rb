@@ -1,27 +1,9 @@
-# To deliver this notification:
-#
-# CommentNotification.with(post: @post).deliver_later(current_user)
-# CommentNotification.with(post: @post).deliver(current_user)
+class CommentNotification < ApplicationNotification
+  param :post, :comment
+  self.dedupe = false
 
-class CommentNotification < Noticed::Base
-  # Add your delivery methods
-  #
-  # deliver_by :database
-  # deliver_by :email, mailer: "UserMailer"
-  # deliver_by :slack
-  # deliver_by :custom, class: "MyDeliveryMethod"
-
-  # Add required params
-  #
-  # param :post
-
-  # Define helper methods to make rendering easier.
-  #
-  # def message
-  #   t(".message")
-  # end
-  #
-  # def url
-  #   post_path(params[:post])
-  # end
+  def kind = :comment
+  def message = "ha comentado en «#{post.title}»"
+  def url = Rails.application.routes.url_helpers.post_path(post, anchor: 'comentarios')
+  def quote = params[:comment]&.content&.truncate(120)
 end

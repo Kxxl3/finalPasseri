@@ -27,6 +27,8 @@
         = icon('message', size: 16)
         %span= compact_number(post.comments_count)
       = render 'shared/recommend_button', post: post
+      = render 'shared/share_button', url: post_url(post), title: post.title,
+        text: "Escucha «#{post.title}» de #{post.user.display_name} en Passeri", klass: 'like-btn like-btn--icon'
       .track__stats
         %span.stat.stat--plays{title: 'Reproducciones'}
           = icon('play', size: 12)

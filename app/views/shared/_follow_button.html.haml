@@ -1,4 +1,8 @@
-- unless user == current_user
+- if !user_signed_in?
+  = link_to new_user_session_path, class: "btn btn--primary #{local_assigns[:size]}", data: { turbo: false } do
+    = icon('user-plus', size: 16)
+    Seguir
+- elsif user != current_user
   %div{id: dom_id(user, :follow)}
     - if current_user.following?(user)
       = button_to unfollow_user_path(user), method: :post, params: { size: local_assigns[:size] }, class: "btn btn--secondary #{local_assigns[:size]}" do

@@ -8,7 +8,7 @@
         %span.subtle{style: 'color:var(--accent-text);font-weight:600'} Artista
       %span.subtle{title: l(comment.created_at, format: :long)}= short_time_ago(comment.created_at)
     %p.comment__text= comment.content
-  - if comment.user == current_user || comment.post.user == current_user
+  - if user_signed_in? && (comment.user == current_user || comment.post.user == current_user)
     = button_to post_comment_path(comment.post, comment), method: :delete, class: 'icon-btn', 'aria-label': 'Eliminar comentario',
       form: { data: { turbo_confirm: '¿Eliminar este comentario?' } } do
       = icon('trash', size: 16)

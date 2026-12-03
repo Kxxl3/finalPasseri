@@ -4,7 +4,7 @@
   %div
     %h1= heading
     %p= subheading
-  %nav.tabs{'aria-label': 'Feeds'}
+  %nav.tabs{'aria-label': 'Feeds', hidden: !user_signed_in?}
     = link_to 'Para ti', para_ti_path, class: "tab#{' is-active' if action_name == 'para_ti'}"
     = link_to 'Siguiendo', seguidos_path, class: "tab#{' is-active' if action_name == 'seguidos'}"
     = link_to 'Tendencias', tendencias_path, class: "tab#{' is-active' if action_name == 'tendencias'}"

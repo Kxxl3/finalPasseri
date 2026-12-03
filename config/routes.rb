@@ -19,6 +19,7 @@ Rails.application.routes.draw do
   end
 
   get '/search', to: 'search#index', as: :search
+  get '/notificaciones', to: 'notifications#index', as: :notifications
   get '/profile/:id', to: 'users#profile', as: :profile
   get '/profile/:id/likes', to: 'users#likes', as: :profile_likes
   get '/profile/:id/recomendadas', to: 'users#recommended', as: :profile_recommended

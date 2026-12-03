@@ -1,0 +1,4 @@
+-# locals: url, title, text, klass (opcional)
+%button{type: 'button', class: (local_assigns[:klass] || 'like-btn'), 'data-share-url': url, 'data-share-title': title, 'data-share-text': text, 'aria-label': 'Compartir'}
+  = icon('share', size: 16)
+  %span Compartir

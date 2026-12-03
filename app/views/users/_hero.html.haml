@@ -1,3 +1,8 @@
+- content_for :meta do
+  = render 'shared/social_meta', type: 'profile', url: profile_url(user),
+    title: "#{user.display_name} en Passeri",
+    description: (user.bio.presence || "Escucha la música de #{user.display_name} en Passeri.") + " · #{compact_number(user.posts.size)} canciones · #{compact_number(user.followers.size)} seguidores",
+    image: (user.user_photo.attached? ? rails_blob_url(user.user_photo) : (user.cover.attached? ? rails_blob_url(user.cover) : nil))
 %section.profile-hero
   .profile-hero__cover
     - if user.cover.attached?
@@ -26,7 +31,9 @@
           %strong= compact_number(@total_plays || user.total_plays)
           %span Escuchas
     .profile-hero__actions
-      - if user == current_user
+      = render 'shared/share_button', url: profile_url(user), title: "#{user.display_name} en Passeri",
+        text: "Escucha la música de #{user.display_name} en Passeri", klass: 'btn btn--secondary'
+      - if user_signed_in? && user == current_user
         = link_to edit_user_path(user), class: 'btn btn--secondary' do
           = icon('settings', size: 16)
           Editar perfil

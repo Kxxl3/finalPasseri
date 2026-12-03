@@ -1,5 +1,5 @@
 class UsersController < ApplicationController
-  before_action :authenticate_user!
+  before_action :authenticate_user!, except: %i[profile likes recommended following followers]
   before_action :set_user, only: %i[profile likes recommended following followers]
   before_action :set_current_user, only: %i[edit update destroy]
 

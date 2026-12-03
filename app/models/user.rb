@@ -13,7 +13,8 @@ class User < ApplicationRecord
            through: :recommendations, source: :post
   has_one_attached :user_photo
   has_one_attached :cover
-  has_many :notifications, as: :recipient, dependent: :destroy
+  has_many :notifications, as: :recipient, dependent: :delete_all
+  has_many :caused_notifications, class_name: 'Notification', foreign_key: :actor_id, dependent: :delete_all
 
   validates :name, length: { maximum: 40 }
   validates :bio, length: { maximum: 160 }

@@ -1,7 +1,15 @@
 %meta{charset: 'utf-8'}
 %meta{name: 'viewport', content: 'width=device-width, initial-scale=1, viewport-fit=cover'}
-%title= content_for?(:title) ? "#{yield(:title)} · Passeri" : 'Passeri · Comparte tu música'
-%meta{name: 'description', content: 'Passeri: sube, descubre y comparte música con artistas de todo el mundo.'}
+- page_title = content_for?(:title) ? "#{yield(:title)} · Passeri" : 'Passeri · Comparte tu música'
+%title= page_title
+- if content_for?(:meta)
+  = yield(:meta)
+- else
+  %meta{name: 'description', content: 'Passeri: sube, descubre y comparte música con artistas de todo el mundo.'}
+  %meta{property: 'og:site_name', content: 'Passeri'}
+  %meta{property: 'og:title', content: page_title}
+  %meta{property: 'og:type', content: 'website'}
+  %meta{property: 'og:url', content: request.original_url}
 %meta{name: 'theme-color', content: '#0b0b10'}
 %link{rel: 'icon', type: 'image/png', href: asset_path('icons8-audio-wave-64.png')}
 = csrf_meta_tags

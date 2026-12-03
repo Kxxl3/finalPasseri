@@ -1,4 +1,4 @@
-- unless post.user_id == current_user.id
+- if user_signed_in? && post.user_id != current_user.id
   - on = recommended?(post)
   %div{id: dom_id(post, :recommend)}
     = button_to recommend_post_path(post), method: :post, class: "like-btn rec-btn#{' is-on' if on}", 'aria-pressed': on.to_s,

@@ -2,26 +2,37 @@
 %html{lang: 'es', 'data-theme': 'dark'}
   %head
     = render 'layouts/head'
-  %body
+  %body{class: ('is-guest' unless user_signed_in?)}
     = render 'layouts/flash'
     .app
       %aside.sidebar{'aria-label': 'Navegación principal'}
-        = link_to authenticated_root_path, class: 'brand' do
+        = link_to root_path, class: 'brand' do
           %span.brand__mark= icon('headphones', size: 18)
           Passeri
-        %nav
-          = nav_link 'Para ti', para_ti_path, 'home', match: [para_ti_path, authenticated_root_path]
-          = nav_link 'Siguiendo', seguidos_path, 'users'
-          = nav_link 'Tendencias', tendencias_path, 'flame'
-          = nav_link 'Buscar', search_path, 'search'
-        .nav-section Tu biblioteca
-        %nav
-          = nav_link 'Me gusta', profile_likes_path(current_user), 'heart'
-          = nav_link 'Mis canciones', profile_path(current_user), 'music'
-        .sidebar__upload
-          = link_to new_post_path, class: 'btn btn--primary btn--block' do
-            = icon('upload', size: 18)
-            Subir canción
+        - if user_signed_in?
+          %nav
+            = nav_link 'Para ti', para_ti_path, 'home', match: [para_ti_path, authenticated_root_path]
+            = nav_link 'Siguiendo', seguidos_path, 'users'
+            = nav_link 'Tendencias', tendencias_path, 'flame'
+            = nav_link 'Buscar', search_path, 'search'
+            = nav_link 'Notificaciones', notifications_path, 'bell'
+          .nav-section Tu biblioteca
+          %nav
+            = nav_link 'Me gusta', profile_likes_path(current_user), 'heart'
+            = nav_link 'Recomendadas', profile_recommended_path(current_user), 'repeat'
+            = nav_link 'Mis canciones', profile_path(current_user), 'music'
+          .sidebar__upload
+            = link_to new_post_path, class: 'btn btn--primary btn--block' do
+              = icon('upload', size: 18)
+              Subir canción
+        - else
+          %nav
+            = nav_link 'Tendencias', tendencias_path, 'flame'
+          .panel.guest-card
+            %h3 Únete a Passeri
+            %p Sigue a artistas, guarda canciones y sube tu propia música. Es gratis.
+            = link_to 'Crear cuenta', new_user_registration_path, class: 'btn btn--primary btn--block'
+            = link_to 'Iniciar sesión', new_user_session_path, class: 'btn btn--ghost btn--block'
         .sidebar__footer
           %button.nav-link{type: 'button', 'data-theme-toggle': true, style: 'width:100%;border:0;background:none;cursor:pointer'}
             %span.icon-moon= icon('moon')
@@ -30,45 +41,56 @@
 
       .main
         %header.topbar
-          = link_to authenticated_root_path, class: 'brand topbar__brand' do
+          = link_to root_path, class: 'brand topbar__brand' do
             %span.brand__mark= icon('headphones', size: 16)
-          %form.searchbox{action: search_path, method: 'get', role: 'search'}
-            = icon('search', size: 18)
-            %label.sr-only{for: 'q'} Buscar
-            %input#q{type: 'search', name: 'q', value: params[:q], placeholder: 'Buscar canciones o artistas', autocomplete: 'off'}
+          - if user_signed_in?
+            %form.searchbox{action: search_path, method: 'get', role: 'search'}
+              = icon('search', size: 18)
+              %label.sr-only{for: 'q'} Buscar
+              %input#q{type: 'search', name: 'q', value: params[:q], placeholder: 'Buscar canciones o artistas', autocomplete: 'off'}
           .topbar__actions
-            = link_to new_post_path, class: 'btn btn--secondary btn--sm topbar__upload' do
-              = icon('plus', size: 16)
-              Subir
-            %details.menu
-              %summary{'aria-label': 'Menú de usuario'}
-                = avatar_for(current_user, size: 36)
-              .menu__panel
-                .menu__head
-                  %div{style: 'font-weight:600'}= current_user.display_name
-                  .subtle.truncate= current_user.email
-                = link_to profile_path(current_user), class: 'menu__item' do
-                  = icon('users', size: 18)
-                  Mi perfil
-                = link_to edit_user_path(current_user), class: 'menu__item' do
-                  = icon('settings', size: 18)
-                  Editar perfil
-                %button.menu__item{type: 'button', 'data-theme-toggle': true}
-                  %span.icon-moon= icon('moon', size: 18)
-                  %span.icon-sun= icon('sun', size: 18)
-                  Cambiar tema
-                = button_to destroy_user_session_path, method: :delete, class: 'menu__item menu__item--danger', form: { data: { turbo: false } } do
-                  = icon('logout', size: 18)
-                  Cerrar sesión
+            - if user_signed_in?
+              = link_to new_post_path, class: 'btn btn--secondary btn--sm topbar__upload' do
+                = icon('plus', size: 16)
+                Subir
+              = render 'notifications/bell'
+              %details.menu
+                %summary{'aria-label': 'Menú de usuario'}
+                  = avatar_for(current_user, size: 36)
+                .menu__panel
+                  .menu__head
+                    %div{style: 'font-weight:600'}= current_user.display_name
+                    .subtle.truncate= current_user.email
+                  = link_to profile_path(current_user), class: 'menu__item' do
+                    = icon('users', size: 18)
+                    Mi perfil
+                  = link_to edit_user_path(current_user), class: 'menu__item' do
+                    = icon('settings', size: 18)
+                    Editar perfil
+                  %button.menu__item{type: 'button', 'data-theme-toggle': true}
+                    %span.icon-moon= icon('moon', size: 18)
+                    %span.icon-sun= icon('sun', size: 18)
+                    Cambiar tema
+                  = button_to destroy_user_session_path, method: :delete, class: 'menu__item menu__item--danger', form: { data: { turbo: false } } do
+                    = icon('logout', size: 18)
+                    Cerrar sesión
+            - else
+              = link_to 'Iniciar sesión', new_user_session_path, class: 'btn btn--ghost btn--sm'
+              = link_to 'Crear cuenta', new_user_registration_path, class: 'btn btn--primary btn--sm'
 
         %main.content{class: yield(:content_class)}
           = yield
 
-    %nav.bottom-nav{'aria-label': 'Navegación'}
-      = nav_link 'Inicio', para_ti_path, 'home', match: [para_ti_path, authenticated_root_path]
-      = nav_link 'Tendencias', tendencias_path, 'flame'
-      = nav_link 'Subir', new_post_path, 'plus'
-      = nav_link 'Buscar', search_path, 'search'
-      = nav_link 'Perfil', profile_path(current_user), 'users'
+    %nav.bottom-nav{'aria-label': 'Navegación', class: ('bottom-nav--guest' unless user_signed_in?)}
+      - if user_signed_in?
+        = nav_link 'Inicio', para_ti_path, 'home', match: [para_ti_path, authenticated_root_path]
+        = nav_link 'Tendencias', tendencias_path, 'flame'
+        = nav_link 'Subir', new_post_path, 'plus'
+        = nav_link 'Buscar', search_path, 'search'
+        = nav_link 'Perfil', profile_path(current_user), 'users'
+      - else
+        = nav_link 'Tendencias', tendencias_path, 'flame'
+        = nav_link 'Entrar', new_user_session_path, 'users'
+        = nav_link 'Crear cuenta', new_user_registration_path, 'user-plus'
 
     = render 'shared/player'

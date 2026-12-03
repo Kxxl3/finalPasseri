@@ -58,9 +58,33 @@ seed_recommendations = lambda do
   puts "  ↻ #{Recommendation.count} recomendaciones"
 end
 
+# Genera los avisos de la actividad que ya existe (solo si todavía no hay ninguno)
+seed_notifications = lambda do
+  return if Notification.exists?
+
+  stamp = ->(time) { Notification.order(:id).last&.update_columns(created_at: time, updated_at: time) }
+  Followability::Relationship.where(status: :following, followable_type: 'User').find_each do |rel|
+    FollowNotification.notify(recipient: rel.followable, actor: rel.followerable) && stamp.call(rel.created_at)
+  end
+  ActsAsVotable::Vote.where(votable_type: 'Post', vote_flag: true).find_each do |v|
+    post = v.votable
+    LikeNotification.notify(recipient: post.user, actor: v.voter, post: post) && stamp.call(v.created_at)
+  end
+  Recommendation.includes(:post, :user).find_each do |r|
+    RecommendNotification.notify(recipient: r.post.user, actor: r.user, post: r.post) && stamp.call(r.created_at)
+  end
+  Comment.includes(:post, :user).find_each do |c|
+    CommentNotification.notify(recipient: c.post.user, actor: c.user, post: c.post, comment: c) && stamp.call(c.created_at)
+  end
+  # Lo de hace más de dos días se da por leído
+  Notification.where('created_at < ?', 2.days.ago).update_all(read_at: Time.current)
+  puts "  🔔 #{Notification.count} notificaciones"
+end
+
 if Post.exists?
   puts 'Ya hay canciones; no se generan canciones de ejemplo.'
   seed_recommendations.call
+  seed_notifications.call
   return
 end
 
@@ -122,5 +146,6 @@ Post.find_each do |post|
 end
 
 seed_recommendations.call
+seed_notifications.call
 
 puts "Listo: #{User.count} usuarios, #{Post.count} canciones. Entra con demo@passeri.test / #{DEMO_PASSWORD}"

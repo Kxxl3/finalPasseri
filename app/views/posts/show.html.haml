@@ -1,4 +1,18 @@
-- content_for :title, @post.title
+- content_for :title, "#{@post.title} — #{@post.user.display_name}"
+- share_text = "Escucha «#{@post.title}» de #{@post.user.display_name} en Passeri"
+- content_for :meta do
+  = render 'shared/social_meta', type: 'music.song', url: post_url(@post),
+    title: "#{@post.title} — #{@post.user.display_name}",
+    description: "#{share_text}. #{compact_number(@post.plays_count)} reproducciones · #{compact_number(likes_count(@post))} me gusta.",
+    image: (@post.photo.attached? ? rails_blob_url(@post.photo) : nil),
+    audio: rails_blob_url(@post.file)
+- unless user_signed_in?
+  .guest-banner
+    = icon('headphones', size: 20)
+    %span
+      %strong #{@post.user.display_name}
+      comparte su música en Passeri. Crea una cuenta para seguirle, dar «me gusta» y comentar.
+    = link_to 'Crear cuenta gratis', new_user_registration_path, class: 'btn btn--primary btn--sm', data: { turbo: false }
 %section.hero-track{data: track_data(@post)}
   - if @post.photo.attached?
     .hero-track__bg= image_tag url_for(@post.photo), alt: ''
@@ -28,7 +42,8 @@
         = icon('message', size: 16)
         %span= compact_number(@post.comments_count)
       = render 'shared/recommend_button', post: @post
-      - if @post.user == current_user
+      = render 'shared/share_button', url: post_url(@post), title: @post.title, text: share_text
+      - if user_signed_in? && @post.user == current_user
         %span{style: 'flex:1'}
         = link_to edit_post_path(@post), class: 'btn btn--secondary btn--sm' do
           = icon('edit', size: 16)
@@ -43,14 +58,23 @@
     %h2.section-title
       Comentarios
       %span.subtle= @post.comments_count
-    = form_with model: [@post, @comment], class: 'comment-form', local: true do |f|
-      = avatar_for(current_user, size: 40)
-      .comment-form__field
-        = f.text_area :content, id: 'comment_content', class: 'textarea', rows: 2, maxlength: 500, required: true,
-          placeholder: 'Escribe un comentario…', 'data-counter': true
-        %div{style: 'display:flex;align-items:center;gap:12px'}
-          %span.counter{'data-counter-of': 'comment_content'}
-          = f.button 'Comentar', class: 'btn btn--primary btn--sm'
+    - if user_signed_in?
+      = form_with model: [@post, @comment], class: 'comment-form', local: true do |f|
+        = avatar_for(current_user, size: 40)
+        .comment-form__field
+          = f.text_area :content, id: 'comment_content', class: 'textarea', rows: 2, maxlength: 500, required: true,
+            placeholder: 'Escribe un comentario…', 'data-counter': true
+          %div{style: 'display:flex;align-items:center;gap:12px'}
+            %span.counter{'data-counter-of': 'comment_content'}
+            = f.button 'Comentar', class: 'btn btn--primary btn--sm'
+    - else
+      .feed-hint{style: 'margin-bottom:20px'}
+        = icon('message', size: 18)
+        %span
+          = link_to 'Inicia sesión', new_user_session_path, data: { turbo: false }, style: 'font-weight:600;text-decoration:underline'
+          o
+          = link_to 'crea una cuenta', new_user_registration_path, data: { turbo: false }, style: 'font-weight:600;text-decoration:underline'
+          para comentar.
     - if @comments.any?
       .comments
         = render partial: 'comments/comment', collection: @comments
