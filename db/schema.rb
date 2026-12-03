@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema.define(version: 2026_12_05_100000) do
+ActiveRecord::Schema.define(version: 2026_12_06_100000) do
 
   create_table "active_storage_attachments", charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
     t.string "name", null: false
@@ -89,8 +89,13 @@ ActiveRecord::Schema.define(version: 2026_12_05_100000) do
     t.decimal "track_duration", precision: 8, scale: 2
     t.datetime "created_at", precision: 6, null: false
     t.datetime "updated_at", precision: 6, null: false
+    t.bigint "parent_id"
+    t.bigint "thread_id"
+    t.integer "thread_parts_count", default: 0, null: false
     t.index ["created_at"], name: "index_pios_on_created_at"
+    t.index ["parent_id"], name: "index_pios_on_parent_id"
     t.index ["post_id"], name: "index_pios_on_post_id"
+    t.index ["thread_id"], name: "index_pios_on_thread_id"
     t.index ["user_id"], name: "index_pios_on_user_id"
   end
 
@@ -157,6 +162,8 @@ ActiveRecord::Schema.define(version: 2026_12_05_100000) do
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
   add_foreign_key "comments", "posts", on_delete: :cascade
   add_foreign_key "comments", "users"
+  add_foreign_key "pios", "pios", column: "parent_id", on_delete: :nullify
+  add_foreign_key "pios", "pios", column: "thread_id", on_delete: :nullify
   add_foreign_key "pios", "posts", on_delete: :nullify
   add_foreign_key "pios", "users", on_delete: :cascade
   add_foreign_key "posts", "users"

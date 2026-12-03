@@ -1,12 +1,21 @@
-%article.pio{id: dom_id(pio)}
-  = link_to profile_path(pio.user), class: 'pio__avatar' do
-    = avatar_for(pio.user, size: 44)
+-# Un pío. locals: pio, threaded (dibuja la línea hacia el siguiente del hilo), in_thread (ya se ve el hilo entero),
+-#               highlight (el pío que se ha abierto)
+- threaded = local_assigns[:threaded]
+- in_thread = local_assigns[:in_thread]
+%article.pio{id: dom_id(pio), class: [('pio--threaded' if threaded), ('is-highlight' if local_assigns[:highlight])]}
+  .pio__aside
+    = link_to profile_path(pio.user), class: 'pio__avatar' do
+      = avatar_for(pio.user, size: 44)
   .pio__main
     .pio__head
       = link_to pio.user.display_name, profile_path(pio.user), class: 'pio__name truncate'
       %span.subtle.truncate= pio.user.handle
       %span.dot
       = link_to short_time_ago(pio.created_at), pio_path(pio), class: 'subtle', title: l(pio.created_at, format: :long)
+    - if pio.reply? && pio.parent && !local_assigns[:hide_context]
+      .pio__context
+        Respondiendo a
+        = link_to pio.parent.user.handle, pio_path(pio.parent)
     .pio__body= simple_format(pio.body, {}, wrapper_tag: 'p')
     - if pio.clip?
       = render 'pios/clip', pio: pio
@@ -14,7 +23,16 @@
       .clip.clip--gone
         = icon('music', size: 16)
         La canción citada ya no está disponible.
+    - if pio.thread? && !in_thread
+      = link_to pio_path(pio), class: 'thread-link' do
+        = icon('list', size: 16)
+        Ver hilo completo · #{pio.thread_parts_count + 1} píos
     .pio__actions
+      - replies = pio_replies_count(pio)
+      = link_to pio_path(pio, anchor: 'responder'), class: 'like-btn', title: 'Responder', 'aria-label': "Responder (#{replies} respuestas)" do
+        = icon('message', size: 16)
+        - if replies.positive?
+          %span= compact_number(replies)
       = render 'pios/like_button', pio: pio
       = render 'shared/share_button', url: pio_url(pio), title: "Pío de #{pio.user.display_name}",
         text: pio.body.truncate(100), klass: 'like-btn like-btn--icon'
@@ -25,5 +43,5 @@
       - if user_signed_in? && pio.user == current_user
         %span{style: 'flex:1'}
         = button_to pio_path(pio), method: :delete, class: 'icon-btn', 'aria-label': 'Eliminar pío',
-          form: { data: { turbo_confirm: '¿Eliminar este pío?' } } do
+          form: { data: { turbo_confirm: (pio.thread? ? '¿Eliminar este pío? Se borrará el hilo entero.' : '¿Eliminar este pío?') } } do
           = icon('trash', size: 16)

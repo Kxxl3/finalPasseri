@@ -46,9 +46,9 @@
     },
 
     // Lee las canciones visibles en la página como cola de reproducción
-    collectQueue: function () {
+    collectQueue: function (root) {
       var seen = {};
-      return $$('[data-track-id]').reduce(function (list, node) {
+      return $$('[data-track-id]', root).reduce(function (list, node) {
         var id = node.dataset.trackId;
         if (!node.dataset.trackSrc || seen[id]) return list;
         seen[id] = true;
@@ -91,7 +91,10 @@
         audio.paused ? audio.play() : audio.pause();
         return;
       }
-      this.queue = this.collectQueue();
+      // Dentro de un hilo, la cola son sus fragmentos y suenan seguidos
+      var thread = node.closest('[data-thread]');
+      this.chain = !!thread;
+      this.queue = this.collectQueue(thread);
       this.index = this.queue.findIndex(function (t) { return t.id === id; });
       this.load(startRatio);
     },
@@ -125,6 +128,11 @@
         });
       }
       this.render();
+      if (this.chain) {
+        var node = $('[data-thread] [data-track-id="' + t.id + '"]');
+        var item = node && node.closest('.pio');
+        if (item) item.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      }
     },
 
     toggle: function () {
@@ -149,6 +157,8 @@
     checkClipEnd: function () {
       var s = this.span(this.current);
       if (s.clip && s.end && this.audio.currentTime >= s.end) {
+        // En un hilo, al acabar un fragmento empieza el siguiente
+        if (this.chain && this.index < this.queue.length - 1) { this.next(); return; }
         this.audio.pause();
         this.audio.currentTime = s.end;
       }
@@ -438,13 +448,13 @@
   /* ------------------------------------------------------------------ */
   var previews = [];
 
-  function clipState(form) {
-    if (!form._clip) form._clip = { start: 0, length: 15, duration: 0, audio: null };
-    return form._clip;
+  function clipState(part) {
+    if (!part._clip) part._clip = { start: 0, length: 15, duration: 0, audio: null };
+    return part._clip;
   }
 
-  function setField(form, name, value) {
-    var f = $('[data-clip-field="' + name + '"]', form);
+  function setField(part, name, value) {
+    var f = $('[data-clip-field="' + name + '"]', part);
     if (f) f.value = value;
   }
 
@@ -452,37 +462,37 @@
     previews.forEach(function (a) { if (!a.paused) a.pause(); });
   }
 
-  function updateClip(form) {
-    var st = clipState(form);
+  function updateClip(part) {
+    var st = clipState(part);
     var dur = st.duration;
     var len = dur ? Math.min(st.length, dur) : st.length;
     if (dur) st.start = Math.min(Math.max(st.start, 0), Math.max(dur - len, 0));
     else st.start = Math.max(st.start, 0);
-    setField(form, 'clip_start', st.start.toFixed(2));
-    setField(form, 'clip_end', (st.start + len).toFixed(2));
-    setField(form, 'track_duration', dur ? dur.toFixed(2) : '');
-    var win = $('[data-editor-window]', form);
+    setField(part, 'clip_start', st.start.toFixed(2));
+    setField(part, 'clip_end', (st.start + len).toFixed(2));
+    setField(part, 'track_duration', dur ? dur.toFixed(2) : '');
+    var win = $('[data-editor-window]', part);
     if (win) {
       win.style.left = dur ? (st.start / dur) * 100 + '%' : '0';
       win.style.width = dur ? (len / dur) * 100 + '%' : '0';
       win.classList.toggle('is-ready', !!dur);
     }
-    var label = $('[data-editor-range]', form);
+    var label = $('[data-editor-range]', part);
     if (label) label.textContent = fmt(st.start) + ' – ' + fmt(st.start + len) + ' · ' + Math.round(len) + ' s';
   }
 
-  function selectSong(form, song, waveHTML) {
-    var st = clipState(form);
+  function selectSong(part, song, waveHTML) {
+    var st = clipState(part);
     if (st.audio) { st.audio.pause(); previews.splice(previews.indexOf(st.audio), 1); }
     st.duration = 0;
     st.start = song.start != null ? Math.max(parseFloat(song.start) || 0, 0) : 0;
     if (song.length) {
       st.length = Math.round(parseFloat(song.length));
-      $$('[data-clip-length]', form).forEach(function (b) { b.classList.toggle('is-active', parseInt(b.dataset.clipLength, 10) === st.length); });
+      $$('[data-clip-length]', part).forEach(function (b) { b.classList.toggle('is-active', parseInt(b.dataset.clipLength, 10) === st.length); });
     }
 
-    setField(form, 'post_id', song.id);
-    var editor = $('[data-clip-editor]', form);
+    setField(part, 'post_id', song.id);
+    var editor = $('[data-clip-editor]', part);
     $('[data-editor-title]', editor).textContent = song.title;
     $('[data-editor-artist]', editor).textContent = song.artist;
     $('[data-editor-art]', editor).innerHTML = song.cover ? '<img alt="" src="' + song.cover + '">' : '';
@@ -502,7 +512,7 @@
       st.duration = audio.duration || 0;
       // Si llega un segundo concreto (?t=84), el fragmento empieza un poco antes
       if (song.start != null && !song.length && st.start > 0) st.start = Math.max(st.start - 2, 0);
-      updateClip(form);
+      updateClip(part);
     });
     audio.addEventListener('timeupdate', function () {
       if (st.duration) head.style.left = (audio.currentTime / st.duration) * 100 + '%';
@@ -513,18 +523,18 @@
     audio.addEventListener('pause', function () { btn.classList.remove('is-playing'); });
 
     editor.hidden = false;
-    $('[data-song-picker]', form).hidden = true;
-    var add = $('[data-composer-add] span', form);
+    $('[data-song-picker]', part).hidden = true;
+    var add = $('[data-composer-add] span', part);
     if (add) add.textContent = 'Cambiar canción';
-    updateClip(form);
+    updateClip(part);
   }
 
-  function removeSong(form) {
-    var st = clipState(form);
+  function removeSong(part) {
+    var st = clipState(part);
     if (st.audio) st.audio.pause();
-    ['post_id', 'clip_start', 'clip_end', 'track_duration'].forEach(function (n) { setField(form, n, ''); });
-    $('[data-clip-editor]', form).hidden = true;
-    var add = $('[data-composer-add] span', form);
+    ['post_id', 'clip_start', 'clip_end', 'track_duration'].forEach(function (n) { setField(part, n, ''); });
+    $('[data-clip-editor]', part).hidden = true;
+    var add = $('[data-composer-add] span', part);
     if (add) add.textContent = 'Añadir fragmento';
   }
 
@@ -539,11 +549,11 @@
   }
 
   document.addEventListener('click', function (e) {
-    var form = e.target.closest('form[data-composer]');
-    if (!form) return;
+    var part = e.target.closest('[data-composer-part]');
+    if (!part) return;
 
     if (e.target.closest('[data-composer-add]')) {
-      var picker = $('[data-song-picker]', form);
+      var picker = $('[data-song-picker]', part);
       picker.hidden = !picker.hidden;
       if (!picker.hidden) {
         if (!$('[data-song-results]', picker).children.length) loadSongs(picker, '');
@@ -554,21 +564,21 @@
     var pick = e.target.closest('[data-song-pick]');
     if (pick) {
       var tpl = $('template', pick);
-      selectSong(form, pick.dataset, tpl ? tpl.innerHTML : '');
+      selectSong(part, pick.dataset, tpl ? tpl.innerHTML : '');
       return;
     }
-    if (e.target.closest('[data-clip-remove]')) return removeSong(form);
+    if (e.target.closest('[data-clip-remove]')) return removeSong(part);
 
     var len = e.target.closest('[data-clip-length]');
     if (len) {
-      var st = clipState(form);
+      var st = clipState(part);
       st.length = parseInt(len.dataset.clipLength, 10);
-      $$('[data-clip-length]', form).forEach(function (b) { b.classList.toggle('is-active', b === len); });
-      updateClip(form);
+      $$('[data-clip-length]', part).forEach(function (b) { b.classList.toggle('is-active', b === len); });
+      updateClip(part);
       return;
     }
     if (e.target.closest('[data-clip-preview]')) {
-      var s = clipState(form);
+      var s = clipState(part);
       if (!s.audio) return;
       if (s.audio.paused) {
         if (Player.audio && !Player.audio.paused) Player.audio.pause();
@@ -583,13 +593,13 @@
 
   // Arrastrar sobre la onda mueve el fragmento (centrado donde está el dedo/ratón)
   function dragClip(e, wave) {
-    var form = wave.closest('form[data-composer]');
-    var st = clipState(form);
+    var part = wave.closest('[data-composer-part]');
+    var st = clipState(part);
     if (!st.duration) return;
     var rect = wave.getBoundingClientRect();
     var ratio = Math.min(Math.max((e.clientX - rect.left) / rect.width, 0), 1);
     st.start = ratio * st.duration - Math.min(st.length, st.duration) / 2;
-    updateClip(form);
+    updateClip(part);
   }
   document.addEventListener('pointerdown', function (e) {
     var wave = e.target.closest('[data-editor-wave]');
@@ -608,7 +618,7 @@
     if (!wave || !wave._dragging) return;
     wave._dragging = false;
     // Al soltar, se escucha el fragmento elegido
-    var st = clipState(wave.closest('form[data-composer]'));
+    var st = clipState(wave.closest('[data-composer-part]'));
     if (st.audio) {
       if (Player.audio && !Player.audio.paused) Player.audio.pause();
       stopPreviews();
@@ -642,12 +652,64 @@
     link.href = url.toString();
   });
 
+  // "Reproducir hilo": todos los fragmentos seguidos, desde el primero
+  document.addEventListener('click', function (e) {
+    if (!e.target.closest('[data-play-thread]')) return;
+    var first = $('[data-thread] [data-track-id]');
+    if (!first) return;
+    var cur = Player.current;
+    if (cur && Player.chain && !Player.audio.paused) { Player.audio.pause(); return; }
+    Player.playFromNode(first);
+  });
+
+  // Hilos: varias partes en el mismo compositor
+  function syncParts(form) {
+    var parts = $$('[data-parts] > [data-composer-part]', form);
+    var many = parts.length > 1;
+    form.classList.toggle('is-thread', many);
+    var label = $('[data-submit-label]', form);
+    if (label) label.textContent = many ? label.dataset.many : label.dataset.single;
+    var add = $('[data-part-add]', form);
+    if (add) add.hidden = parts.length >= parseInt(form.dataset.maxParts || '10', 10);
+  }
+
+  document.addEventListener('click', function (e) {
+    var addPart = e.target.closest('[data-part-add]');
+    if (addPart) {
+      var form = addPart.closest('form[data-composer]');
+      var tpl = $('template[data-part-template]', form);
+      var index = parseInt(form.dataset.nextIndex || '1', 10);
+      form.dataset.nextIndex = index + 1;
+      var box = document.createElement('div');
+      box.innerHTML = tpl.innerHTML.replace(/__INDEX__/g, index);
+      var part = box.firstElementChild;
+      $('[data-parts]', form).appendChild(part);
+      syncParts(form);
+      var input = $('[data-composer-input]', part);
+      updateCounter(input);
+      input.focus();
+      return;
+    }
+    var removePart = e.target.closest('[data-part-remove]');
+    if (removePart) {
+      var p = removePart.closest('[data-composer-part]');
+      var f = p.closest('form[data-composer]');
+      var st = p._clip;
+      if (st && st.audio) st.audio.pause();
+      p.remove();
+      syncParts(f);
+      var last = $$('[data-composer-input]', f).pop();
+      if (last) last.focus();
+    }
+  });
+
   function initComposers() {
-    $$('form[data-composer][data-preset]').forEach(function (form) {
-      if (form._presetDone || !form.dataset.preset) return;
-      form._presetDone = true;
-      var tpl = $('template[data-preset-wave]', form);
-      try { selectSong(form, JSON.parse(form.dataset.preset), tpl ? tpl.innerHTML : ''); } catch (err) { /* sin preset */ }
+    $$('form[data-composer]').forEach(syncParts);
+    $$('[data-composer-part][data-preset]').forEach(function (part) {
+      if (part._presetDone || !part.dataset.preset) return;
+      part._presetDone = true;
+      var tpl = $('template[data-preset-wave]', part);
+      try { selectSong(part, JSON.parse(part.dataset.preset), tpl ? tpl.innerHTML : ''); } catch (err) { /* sin preset */ }
     });
   }
   document.addEventListener('turbo:load', initComposers);

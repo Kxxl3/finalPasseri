@@ -10,7 +10,7 @@
 .feed-layout
   %section
     .panel.composer-panel
-      = render 'pios/composer', pio: @pio, return_to: (@tab == :siguiendo ? siguiendo_pios_path : authenticated_root_path)
+      = render 'pios/composer', parts: @draft, return_to: (@tab == :siguiendo ? siguiendo_pios_path : authenticated_root_path)
     - if @pios.any?
       .pio-list
         = render partial: 'pios/pio', collection: @pios

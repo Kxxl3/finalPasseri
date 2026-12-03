@@ -1,8 +1,10 @@
-- content_for :title, "Pío de #{@pio.user.display_name}"
+- head = @head
+- clips = @parts.count(&:clip?)
+- content_for :title, (@parts.size > 1 ? "Hilo de #{head.user.display_name}" : "Pío de #{head.user.display_name}")
 - content_for :content_class, 'content--narrow'
 - content_for :meta do
   = render 'shared/social_meta', type: 'article', url: pio_url(@pio),
-    title: "#{@pio.user.display_name} en Passeri",
+    title: (@parts.size > 1 ? "Hilo de #{@pio.user.display_name} en Passeri (#{@parts.size} píos)" : "#{@pio.user.display_name} en Passeri"),
     description: (@pio.clip? ? "#{@pio.body.truncate(150)} · 🎧 #{@pio.post.title} (#{clock(@pio.clip_start)}–#{clock(@pio.clip_end)})" : @pio.body.truncate(200)),
     image: (@pio.clip? && @pio.post.photo.attached? ? rails_blob_url(@pio.post.photo) : nil)
 - unless user_signed_in?
@@ -10,12 +12,52 @@
     = icon('headphones', size: 20)
     %span Únete a Passeri para responder, dar «me gusta» y citar tus momentos favoritos.
     = link_to 'Crear cuenta gratis', new_user_registration_path, class: 'btn btn--primary btn--sm', data: { turbo: false }
-= link_to (user_signed_in? ? authenticated_root_path : tendencias_path), class: 'btn btn--ghost btn--sm', style: 'margin:0 0 12px -12px' do
-  = icon('arrow-left', size: 16)
-  Volver
-.panel.pio-single
-  = render 'pios/pio', pio: @pio
+.thread-top
+  = link_to (user_signed_in? ? authenticated_root_path : tendencias_path), class: 'btn btn--ghost btn--sm', style: 'margin-left:-12px' do
+    = icon('arrow-left', size: 16)
+    Volver
+  - if clips > 1
+    %button.btn.btn--primary.btn--sm{type: 'button', 'data-play-thread': true}
+      = icon('play', size: 16)
+      Reproducir hilo · #{clips} fragmentos
+
+- if @context
+  .panel.pio-list.pio-context
+    = render 'pios/pio', pio: @context, threaded: true
+
+.panel.pio-list.thread{'data-thread': true, style: ('margin-top:0' if @context)}
+  - if @parts.size > 1
+    .thread__label
+      = icon('list', size: 14)
+      Hilo · #{@parts.size} píos
+  - @parts.each_with_index do |part, i|
+    = render 'pios/pio', pio: part, in_thread: true, hide_context: @context.present?,
+      threaded: i < @parts.size - 1, highlight: (part == @pio && part != head)
+
+%section#responder.replies
+  - if user_signed_in?
+    .panel.composer-panel
+      .composer__hint
+        - if @continuing
+          = icon('plus', size: 14)
+          Continúa tu hilo: lo que escribas se añadirá al final.
+        - else
+          = icon('message', size: 14)
+          Respondiendo a
+          %strong= @reply_parent.user.handle
+      = render 'pios/composer', parts: @draft, parent: @reply_parent,
+        placeholder: (@continuing ? 'Añade otro pío a tu hilo…' : 'Escribe tu respuesta…'),
+        submit_label: (@continuing ? 'Publicar' : 'Responder')
+  - if @replies.any?
+    %h2.section-title{style: 'margin-top:28px'}
+      Respuestas
+      %span.subtle= @replies.size
+    .pio-list
+      = render partial: 'pios/pio', collection: @replies, as: :pio, locals: { hide_context: true }
+  - elsif user_signed_in?
+    %p.subtle{style: 'padding:16px 4px'} Nadie ha respondido todavía.
+
 - if @more.present?
-  %h2.section-title{style: 'margin-top:28px'} Otros píos sobre «#{@pio.post.title}»
-  .panel.pio-list
+  %h2.section-title{style: 'margin-top:28px'} Otros píos sobre «#{head.post.title}»
+  .pio-list
     = render partial: 'pios/pio', collection: @more

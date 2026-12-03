@@ -6,7 +6,7 @@ class ApplicationController < ActionController::Base
     render 'errors/not_found', status: :not_found, layout: 'application'
   end
 
-  helper_method :liked?, :likes_count, :recommended?, :recommenders_for, :pio_liked?, :pio_likes_count
+  helper_method :liked?, :likes_count, :recommended?, :recommenders_for, :pio_liked?, :pio_likes_count, :pio_replies_count
 
   protected
 
@@ -15,6 +15,16 @@ class ApplicationController < ActionController::Base
     votes = ActsAsVotable::Vote.where(votable_type: 'Pio', votable_id: pios.map(&:id), vote_flag: true)
     @pio_like_counts = votes.group(:votable_id).count
     @pio_liked_ids = current_user ? votes.where(voter_type: 'User', voter_id: current_user.id).pluck(:votable_id).to_set : Set.new
+    # Respuestas de otras personas a toda la conversación (el pío y, si es un hilo, sus partes)
+    conversation = Arel.sql('COALESCE(parents.thread_id, parents.id)')
+    @pio_reply_counts = Pio.joins('INNER JOIN pios parents ON parents.id = pios.parent_id')
+                           .where(pios: { thread_id: nil })
+                           .where(conversation.to_s + ' IN (?)', pios.map(&:id).presence || [0])
+                           .group(conversation).count
+  end
+
+  def pio_replies_count(pio)
+    @pio_reply_counts ? @pio_reply_counts.fetch(pio.id, 0) : pio.replies.count
   end
 
   def pio_liked?(pio)
