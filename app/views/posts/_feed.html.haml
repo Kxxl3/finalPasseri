@@ -13,8 +13,32 @@
   %section
     - if @posts.any?
       .feed
-        - @posts.each do |post|
-          = render 'shared/track', post: post
+        - if action_name == 'para_ti'
+          -# Secciones: primero lo recomendado por quien sigues, después lo más reciente
+          - section = nil
+          - if @posts.first_page? && @posts.none? { |p| p.recommended_at }
+            .feed-hint
+              = icon('repeat', size: 18)
+              %span
+                - if current_user.following.exists?
+                  Las personas que sigues aún no han recomendado canciones. Cuando lo hagan, aparecerán aquí arriba.
+                - else
+                  Sigue a otras personas para ver aquí las canciones que recomiendan.
+          - @posts.each do |post|
+            - current = post.recommended_at ? :recommended : :recent
+            - if current != section
+              - section = current
+              %h2.feed-section
+                - if current == :recommended
+                  = icon('repeat', size: 16)
+                  Recomendado por quien sigues
+                - else
+                  = icon('music', size: 16)
+                  Lo más reciente
+            = render 'shared/track', post: post
+        - else
+          - @posts.each do |post|
+            = render 'shared/track', post: post
       = paginate @posts, window: 2
     - else
       = render 'shared/empty', title: empty_title, text: empty_text, icon: 'music',

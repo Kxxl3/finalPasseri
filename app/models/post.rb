@@ -11,6 +11,8 @@ class Post < ApplicationRecord
 
   belongs_to :user
   has_many :comments, dependent: :destroy
+  has_many :recommendations, dependent: :delete_all
+  has_many :recommenders, through: :recommendations, source: :user
   has_one_attached :file
   has_one_attached :photo
 
@@ -29,6 +31,19 @@ class Post < ApplicationRecord
       .where('posts.created_at >= ?', days.days.ago)
       .group('posts.id')
       .order(Arel.sql('COUNT(votes.id) DESC, posts.plays_count DESC, posts.created_at DESC'))
+  end
+
+  # Feed "Para ti": primero lo recomendado por quien sigue `user` (lo más recientemente
+  # recomendado arriba) y después el resto de canciones por fecha. Nunca incluye las suyas.
+  # Cada fila trae `recommended_at` (nil si nadie de los que sigue la recomendó).
+  def self.for_you(user)
+    recs = Recommendation.where(user_id: user.following.select(:id))
+                         .group(:post_id)
+                         .select('post_id, MAX(created_at) AS recommended_at')
+    joins("LEFT JOIN (#{recs.to_sql}) followed_recs ON followed_recs.post_id = posts.id")
+      .where.not(user_id: user.id)
+      .select('posts.*, followed_recs.recommended_at')
+      .order(Arel.sql('followed_recs.recommended_at IS NULL, followed_recs.recommended_at DESC, posts.created_at DESC'))
   end
 
   def should_generate_new_friendly_id?

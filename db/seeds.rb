@@ -46,8 +46,21 @@ module SeedMedia
   end
 end
 
+# Cada usuario recomienda 2-3 canciones ajenas (se puede ejecutar aunque ya haya datos)
+seed_recommendations = lambda do
+  return if Recommendation.exists?
+
+  User.find_each do |u|
+    Post.where.not(user_id: u.id).order(Arel.sql('RAND()')).limit(rand(2..3)).each do |post|
+      u.recommendations.create!(post: post, created_at: rand(1..72).hours.ago)
+    end
+  end
+  puts "  ↻ #{Recommendation.count} recomendaciones"
+end
+
 if Post.exists?
-  puts 'Ya hay canciones; no se generan datos de ejemplo.'
+  puts 'Ya hay canciones; no se generan canciones de ejemplo.'
+  seed_recommendations.call
   return
 end
 
@@ -107,5 +120,7 @@ Post.find_each do |post|
   everyone.sample(rand(1..4)).each { |u| post.upvote_by(u) }
   (everyone - [post.user]).sample(rand(0..2)).each { |u| post.comments.create!(user: u, content: comments.sample) }
 end
+
+seed_recommendations.call
 
 puts "Listo: #{User.count} usuarios, #{Post.count} canciones. Entra con demo@passeri.test / #{DEMO_PASSWORD}"

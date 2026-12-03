@@ -1,4 +1,4 @@
-.toasts{'aria-live': 'polite'}
+.toasts#toasts{'aria-live': 'polite'}
   - flash.each do |key, message|
     - next if message.blank? || !message.is_a?(String)
     .toast{class: "toast--#{flash_kind(key)}", role: 'status'}

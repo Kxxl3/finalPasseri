@@ -1,0 +1,15 @@
+-# "Recomendado por Luna, Marco y 2 más"
+- people = recommenders_for(post)
+- if people.any?
+  .rec-by
+    = icon('repeat', size: 14)
+    .rec-by__avatars
+      - people.first(3).each do |u|
+        = avatar_for(u, size: 20)
+    %span.truncate
+      Recomendado por
+      - shown = people.first(2)
+      = safe_join(shown.map { |u| link_to(u.display_name, profile_path(u)) }, ', ')
+      - rest = people.size - shown.size
+      - if rest.positive?
+        y #{rest} más

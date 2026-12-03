@@ -1,6 +1,6 @@
 class UsersController < ApplicationController
   before_action :authenticate_user!
-  before_action :set_user, only: %i[profile likes following followers]
+  before_action :set_user, only: %i[profile likes recommended following followers]
   before_action :set_current_user, only: %i[edit update destroy]
 
   def profile
@@ -13,6 +13,14 @@ class UsersController < ApplicationController
   def likes
     @posts = @user.liked_posts.with_assets.page(params[:page]).per(12)
     @tab = :likes
+    load_profile_stats
+    load_engagement(@posts)
+    render :profile
+  end
+
+  def recommended
+    @posts = @user.recommended_posts.with_assets.page(params[:page]).per(12)
+    @tab = :recommended
     load_profile_stats
     load_engagement(@posts)
     render :profile

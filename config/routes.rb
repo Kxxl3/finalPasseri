@@ -6,6 +6,7 @@ Rails.application.routes.draw do
 
     member do
       patch :upvote
+      post :recommend
       post :play
     end
   end
@@ -20,6 +21,7 @@ Rails.application.routes.draw do
   get '/search', to: 'search#index', as: :search
   get '/profile/:id', to: 'users#profile', as: :profile
   get '/profile/:id/likes', to: 'users#likes', as: :profile_likes
+  get '/profile/:id/recomendadas', to: 'users#recommended', as: :profile_recommended
   get '/profile/:id/following', to: 'users#following', as: :following
   get '/profile/:id/followers', to: 'users#followers', as: :followers
   get '/liked_posts', to: 'users#liked_posts', as: :liked_posts

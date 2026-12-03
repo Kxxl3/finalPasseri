@@ -27,6 +27,7 @@
       = link_to '#comentarios', class: 'like-btn' do
         = icon('message', size: 16)
         %span= compact_number(@post.comments_count)
+      = render 'shared/recommend_button', post: @post
       - if @post.user == current_user
         %span{style: 'flex:1'}
         = link_to edit_post_path(@post), class: 'btn btn--secondary btn--sm' do

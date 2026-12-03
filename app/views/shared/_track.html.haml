@@ -7,6 +7,7 @@
       %span.icon-play= icon('play', size: 18)
       %span.icon-pause= icon('pause', size: 18)
   .track__body
+    = render 'shared/recommended_by', post: post
     .track__head
       .track__meta
         = link_to profile_path(post.user), class: 'track__artist' do
@@ -25,6 +26,7 @@
       = link_to post_path(post, anchor: 'comentarios'), class: 'like-btn' do
         = icon('message', size: 16)
         %span= compact_number(post.comments_count)
+      = render 'shared/recommend_button', post: post
       .track__stats
         %span.stat.stat--plays{title: 'Reproducciones'}
           = icon('play', size: 12)
