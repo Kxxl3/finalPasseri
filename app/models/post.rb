@@ -14,6 +14,8 @@ class Post < ApplicationRecord
   has_many :recommendations, dependent: :delete_all
   has_many :recommenders, through: :recommendations, source: :user
   has_many :related_notifications, class_name: 'Notification', dependent: :delete_all
+  # Píos que citan un fragmento de esta canción (si se borra la canción, el pío queda sin fragmento)
+  has_many :pios, dependent: :nullify
   has_one_attached :file
   has_one_attached :photo
 

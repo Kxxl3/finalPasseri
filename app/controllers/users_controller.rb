@@ -1,6 +1,6 @@
 class UsersController < ApplicationController
-  before_action :authenticate_user!, except: %i[profile likes recommended following followers]
-  before_action :set_user, only: %i[profile likes recommended following followers]
+  before_action :authenticate_user!, except: %i[profile pios likes recommended following followers]
+  before_action :set_user, only: %i[profile pios likes recommended following followers]
   before_action :set_current_user, only: %i[edit update destroy]
 
   def profile
@@ -15,6 +15,14 @@ class UsersController < ApplicationController
     @tab = :likes
     load_profile_stats
     load_engagement(@posts)
+    render :profile
+  end
+
+  def pios
+    @pios = @user.pios.recent.with_assets.page(params[:page]).per(20)
+    @tab = :pios
+    load_profile_stats
+    load_pio_engagement(@pios)
     render :profile
   end
 

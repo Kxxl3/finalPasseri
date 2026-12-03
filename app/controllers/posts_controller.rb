@@ -30,6 +30,8 @@ class PostsController < ApplicationController
     @comment = Comment.new
     @more_from_artist = @post.user.posts.where.not(id: @post.id).recent.with_assets.limit(4)
     load_engagement([@post] + @more_from_artist.to_a)
+    @pios = @post.pios.recent.with_assets.limit(5)
+    load_pio_engagement(@pios)
   end
 
   def new

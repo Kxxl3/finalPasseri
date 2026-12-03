@@ -1,0 +1,15 @@
+-# Fragmento citado: al darle a play suena solo ese trozo
+.clip{data: clip_data(pio)}
+  .clip__art
+    = cover_for(pio.post)
+    %button.play-btn{type: 'button', 'data-play': true, 'aria-label': "Reproducir el fragmento de #{pio.post.title}"}
+      %span.icon-play= icon('play', size: 16)
+      %span.icon-pause= icon('pause', size: 16)
+  .clip__info
+    .clip__meta
+      = link_to pio.post.title, post_path(pio.post), class: 'clip__title truncate'
+      %span.clip__time
+        = icon('headphones', size: 12)
+        #{clock(pio.clip_start)} – #{clock(pio.clip_end)}
+    = link_to pio.post.user.display_name, profile_path(pio.post.user), class: 'clip__artist truncate'
+    = clip_waveform(pio)

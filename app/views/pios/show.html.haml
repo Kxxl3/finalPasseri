@@ -1,0 +1,21 @@
+- content_for :title, "Pío de #{@pio.user.display_name}"
+- content_for :content_class, 'content--narrow'
+- content_for :meta do
+  = render 'shared/social_meta', type: 'article', url: pio_url(@pio),
+    title: "#{@pio.user.display_name} en Passeri",
+    description: (@pio.clip? ? "#{@pio.body.truncate(150)} · 🎧 #{@pio.post.title} (#{clock(@pio.clip_start)}–#{clock(@pio.clip_end)})" : @pio.body.truncate(200)),
+    image: (@pio.clip? && @pio.post.photo.attached? ? rails_blob_url(@pio.post.photo) : nil)
+- unless user_signed_in?
+  .guest-banner
+    = icon('headphones', size: 20)
+    %span Únete a Passeri para responder, dar «me gusta» y citar tus momentos favoritos.
+    = link_to 'Crear cuenta gratis', new_user_registration_path, class: 'btn btn--primary btn--sm', data: { turbo: false }
+= link_to (user_signed_in? ? authenticated_root_path : tendencias_path), class: 'btn btn--ghost btn--sm', style: 'margin:0 0 12px -12px' do
+  = icon('arrow-left', size: 16)
+  Volver
+.panel.pio-single
+  = render 'pios/pio', pio: @pio
+- if @more.present?
+  %h2.section-title{style: 'margin-top:28px'} Otros píos sobre «#{@pio.post.title}»
+  .panel.pio-list
+    = render partial: 'pios/pio', collection: @more

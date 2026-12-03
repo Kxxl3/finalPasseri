@@ -1,21 +1,32 @@
 - content_for :title, @user.display_name
 = render 'users/hero', user: @user
+- items = @tab == :pios ? @pios : @posts
 
 .page-head
   %nav.tabs{'aria-label': 'Secciones del perfil'}
     = link_to 'Canciones', profile_path(@user), class: "tab#{' is-active' if @tab == :tracks}"
+    = link_to 'Píos', profile_pios_path(@user), class: "tab#{' is-active' if @tab == :pios}"
     = link_to 'Recomendadas', profile_recommended_path(@user), class: "tab#{' is-active' if @tab == :recommended}"
     = link_to 'Me gusta', profile_likes_path(@user), class: "tab#{' is-active' if @tab == :likes}"
-  - if @posts.any?
+  - if @tab != :pios && items.any?
     %button.btn.btn--primary{type: 'button', 'data-play-all': true}
       = icon('play', size: 16)
       Reproducir todo
 
-- if @posts.any?
+- if @tab == :pios && items.any?
+  .content--narrow{style: 'margin:0'}
+    .pio-list{style: 'margin-top:0'}
+      = render partial: 'pios/pio', collection: items
+  = paginate items, window: 2
+- elsif items.any?
   .grid
-    - @posts.each do |post|
+    - items.each do |post|
       = render 'shared/track_card', post: post
-  = paginate @posts, window: 2
+  = paginate items, window: 2
+- elsif @tab == :pios
+  = render 'shared/empty', icon: 'message', title: 'Sin píos todavía',
+    text: (@user == current_user ? 'Cuenta qué estás escuchando y cita tu momento favorito de una canción.' : "#{@user.display_name} aún no ha publicado ningún pío."),
+    action_label: (@user == current_user ? 'Escribir un pío' : nil), action_path: new_pio_path
 - elsif @tab == :recommended
   = render 'shared/empty', icon: 'repeat', title: 'Nada recomendado todavía',
     text: (@user == current_user ? 'Pulsa «Recomendar» en una canción para que aparezca en el «Para ti» de tus seguidores.' : "#{@user.display_name} aún no ha recomendado ninguna canción."),

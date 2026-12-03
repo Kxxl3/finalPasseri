@@ -11,6 +11,16 @@ Rails.application.routes.draw do
     end
   end
 
+  resources :pios, only: [:index, :show, :new, :create, :destroy] do
+    member do
+      patch :upvote
+    end
+    collection do
+      get :siguiendo
+      get :canciones
+    end
+  end
+
   resources :users, only: [:edit, :update, :destroy] do
     member do
       post 'follow', to: 'follows#follow'
@@ -21,6 +31,7 @@ Rails.application.routes.draw do
   get '/search', to: 'search#index', as: :search
   get '/notificaciones', to: 'notifications#index', as: :notifications
   get '/profile/:id', to: 'users#profile', as: :profile
+  get '/profile/:id/pios', to: 'users#pios', as: :profile_pios
   get '/profile/:id/likes', to: 'users#likes', as: :profile_likes
   get '/profile/:id/recomendadas', to: 'users#recommended', as: :profile_recommended
   get '/profile/:id/following', to: 'users#following', as: :following
@@ -32,7 +43,7 @@ Rails.application.routes.draw do
   get '/tendencias', to: 'posts#tendencias', as: :tendencias
 
   authenticated :user do
-    root to: 'posts#para_ti', as: :authenticated_root
+    root to: 'pios#index', as: :authenticated_root
   end
 
   unauthenticated :user do

@@ -11,15 +11,19 @@
           Passeri
         - if user_signed_in?
           %nav
-            = nav_link 'Para ti', para_ti_path, 'home', match: [para_ti_path, authenticated_root_path]
-            = nav_link 'Siguiendo', seguidos_path, 'users'
-            = nav_link 'Tendencias', tendencias_path, 'flame'
+            = nav_link 'Inicio', authenticated_root_path, 'home', match: [authenticated_root_path, siguiendo_pios_path]
             = nav_link 'Buscar', search_path, 'search'
             = nav_link 'Notificaciones', notifications_path, 'bell'
+          .nav-section Música
+          %nav
+            = nav_link 'Para ti', para_ti_path, 'headphones'
+            = nav_link 'Siguiendo', seguidos_path, 'users'
+            = nav_link 'Tendencias', tendencias_path, 'flame'
           .nav-section Tu biblioteca
           %nav
             = nav_link 'Me gusta', profile_likes_path(current_user), 'heart'
             = nav_link 'Recomendadas', profile_recommended_path(current_user), 'repeat'
+            = nav_link 'Mis píos', profile_pios_path(current_user), 'quote'
             = nav_link 'Mis canciones', profile_path(current_user), 'music'
           .sidebar__upload
             = link_to new_post_path, class: 'btn btn--primary btn--block' do
@@ -83,8 +87,8 @@
 
     %nav.bottom-nav{'aria-label': 'Navegación', class: ('bottom-nav--guest' unless user_signed_in?)}
       - if user_signed_in?
-        = nav_link 'Inicio', para_ti_path, 'home', match: [para_ti_path, authenticated_root_path]
-        = nav_link 'Tendencias', tendencias_path, 'flame'
+        = nav_link 'Inicio', authenticated_root_path, 'home', match: [authenticated_root_path, siguiendo_pios_path]
+        = nav_link 'Música', para_ti_path, 'headphones', match: [para_ti_path, seguidos_path, tendencias_path]
         = nav_link 'Subir', new_post_path, 'plus'
         = nav_link 'Buscar', search_path, 'search'
         = nav_link 'Perfil', profile_path(current_user), 'users'
