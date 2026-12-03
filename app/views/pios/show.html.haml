@@ -5,7 +5,7 @@
 - content_for :meta do
   = render 'shared/social_meta', type: 'article', url: pio_url(@pio),
     title: (@parts.size > 1 ? "Hilo de #{@pio.user.display_name} en Passeri (#{@parts.size} píos)" : "#{@pio.user.display_name} en Passeri"),
-    description: (@pio.clip? ? "#{@pio.body.truncate(150)} · 🎧 #{@pio.post.title} (#{clock(@pio.clip_start)}–#{clock(@pio.clip_end)})" : @pio.body.truncate(200)),
+    description: (@pio.voice? && @pio.body.blank? ? "🎙️ Nota de voz (#{clock(@pio.voice_duration)})" : @pio.clip? ? "#{@pio.body.truncate(150)} · 🎧 #{@pio.post.title} (#{clock(@pio.clip_start)}–#{clock(@pio.clip_end)})" : @pio.body.truncate(200)),
     image: (@pio.clip? && @pio.post.photo.attached? ? rails_blob_url(@pio.post.photo) : nil)
 - unless user_signed_in?
   .guest-banner

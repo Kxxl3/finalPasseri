@@ -1,0 +1,9 @@
+-# Nota de voz de un pío: se reproduce en el reproductor global
+.voice{data: voice_data(pio)}
+  %button.play-btn{type: 'button', 'data-play': true, 'aria-label': "Escuchar la nota de voz de #{pio.user.display_name}"}
+    %span.icon-play= icon('play', size: 16)
+    %span.icon-pause= icon('pause', size: 16)
+  = voice_waveform(pio)
+  %span.voice__time
+    = icon('mic', size: 12)
+    = clock(pio.voice_duration)

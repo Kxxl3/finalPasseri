@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema.define(version: 2026_12_06_100000) do
+ActiveRecord::Schema.define(version: 2026_12_07_100000) do
 
   create_table "active_storage_attachments", charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
     t.string "name", null: false
@@ -92,6 +92,7 @@ ActiveRecord::Schema.define(version: 2026_12_06_100000) do
     t.bigint "parent_id"
     t.bigint "thread_id"
     t.integer "thread_parts_count", default: 0, null: false
+    t.decimal "voice_duration", precision: 6, scale: 2
     t.index ["created_at"], name: "index_pios_on_created_at"
     t.index ["parent_id"], name: "index_pios_on_parent_id"
     t.index ["post_id"], name: "index_pios_on_post_id"

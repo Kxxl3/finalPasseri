@@ -93,6 +93,8 @@ module ApplicationHelper
     'headphones' => '<path d="M4 17v-5a8 8 0 0 1 16 0v5"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/>',
     'image' => '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/>',
     'x' => '<path d="M6 6l12 12M18 6 6 18"/>',
+    'mic' => '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
+    'stop' => '<rect x="6" y="6" width="12" height="12" rx="2"/>',
     'check' => '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
     'arrow-left' => '<path d="M19 12H5M11 6l-6 6 6 6"/>',
     'user-plus' => '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.5-3.5 3.2-5.5 6.5-5.5s6 2 6.5 5.5M19 8v6M16 11h6"/>',

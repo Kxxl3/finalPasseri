@@ -61,7 +61,8 @@
           url: node.dataset.trackUrl,
           playUrl: node.dataset.trackPlayUrl,
           clipStart: node.dataset.clipStart ? parseFloat(node.dataset.clipStart) : null,
-          clipEnd: node.dataset.clipEnd ? parseFloat(node.dataset.clipEnd) : null
+          clipEnd: node.dataset.clipEnd ? parseFloat(node.dataset.clipEnd) : null,
+          duration: node.dataset.trackDuration ? parseFloat(node.dataset.trackDuration) : null
         });
         return list;
       }, []);
@@ -69,7 +70,8 @@
 
     // Tramo que suena: la canción entera o, en un pío, solo el fragmento citado
     span: function (t) {
-      var dur = this.audio.duration || 0;
+      // Las notas de voz grabadas en webm no traen duración: se usa la que se guardó al grabar
+      var dur = isFinite(this.audio.duration) && this.audio.duration ? this.audio.duration : ((t && t.duration) || 0);
       if (t && t.clipStart != null && t.clipEnd != null) {
         return { start: t.clipStart, end: dur ? Math.min(t.clipEnd, dur) : t.clipEnd, clip: true };
       }
@@ -650,6 +652,119 @@
     var url = new URL(link.href, location.href);
     url.searchParams.set('t', Math.floor(Player.audio.currentTime));
     link.href = url.toString();
+  });
+
+  /* ------------------------------------------------------------------ */
+  /* Notas de voz: se graban en el navegador y viajan con el formulario  */
+  /* ------------------------------------------------------------------ */
+  var VOICE_MAX = 60;
+  var rec = null; // grabación en curso: { recorder, stream, part, chunks, started, timer, cancelled }
+
+  function voiceMime() {
+    if (!window.MediaRecorder || !MediaRecorder.isTypeSupported) return '';
+    return ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus']
+      .filter(function (t) { return MediaRecorder.isTypeSupported(t); })[0] || '';
+  }
+
+  function voiceUI(part, state) {
+    var box = $('[data-voice-rec]', part);
+    box.hidden = state === 'idle';
+    $('[data-voice-live]', part).hidden = state !== 'live';
+    $('[data-voice-done]', part).hidden = state !== 'done';
+    $('[data-voice-start]', part).hidden = state !== 'idle';
+    var input = $('[data-composer-input]', part);
+    // Con nota de voz el texto es opcional
+    input.required = state !== 'done';
+    if (!input.dataset.placeholder) input.dataset.placeholder = input.placeholder;
+    input.placeholder = state === 'done' ? 'Añade un texto (opcional)' : input.dataset.placeholder;
+  }
+
+  function discardVoice(part) {
+    var file = $('[data-voice-file]', part);
+    file.value = '';
+    $('[data-voice-duration]', part).value = '';
+    if (part._voice) { part._voice.pause(); URL.revokeObjectURL(part._voice.src); part._voice = null; }
+    voiceUI(part, 'idle');
+  }
+
+  function finishRecording(r) {
+    if (rec === r) rec = null;
+    clearInterval(r.timer);
+    r.stream.getTracks().forEach(function (t) { t.stop(); });
+    if (r.cancelled) { if (!rec || rec.part !== r.part) voiceUI(r.part, 'idle'); return; }
+
+    var secs = Math.min((Date.now() - r.started) / 1000, VOICE_MAX);
+    if (secs < 1) { voiceUI(r.part, 'idle'); toast('La nota de voz es demasiado corta.', 'info'); return; }
+    var type = (r.recorder.mimeType || r.chunks[0] && r.chunks[0].type || 'audio/webm').split(';')[0];
+    var ext = type.indexOf('mp4') > -1 ? 'm4a' : type.indexOf('ogg') > -1 ? 'ogg' : 'webm';
+    var blob = new Blob(r.chunks, { type: type });
+    var file = new File([blob], 'nota-de-voz.' + ext, { type: type });
+
+    var dt = new DataTransfer();
+    dt.items.add(file);
+    $('[data-voice-file]', r.part).files = dt.files;
+    $('[data-voice-duration]', r.part).value = secs.toFixed(1);
+    $('[data-voice-length]', r.part).textContent = fmt(secs);
+
+    var audio = new Audio(URL.createObjectURL(blob));
+    var btn = $('[data-voice-preview]', r.part);
+    audio.addEventListener('play', function () { btn.classList.add('is-playing'); });
+    audio.addEventListener('pause', function () { btn.classList.remove('is-playing'); });
+    audio.addEventListener('ended', function () { btn.classList.remove('is-playing'); });
+    r.part._voice = audio;
+    previews.push(audio);
+    voiceUI(r.part, 'done');
+  }
+
+  function startRecording(part) {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) {
+      toast('Tu navegador no permite grabar audio.', 'error');
+      return;
+    }
+    if (rec) { rec.cancelled = true; rec.recorder.stop(); }
+    stopPreviews();
+    if (Player.audio && !Player.audio.paused) Player.audio.pause();
+
+    navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
+      var mime = voiceMime();
+      var recorder = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
+      rec = { recorder: recorder, stream: stream, part: part, chunks: [], started: Date.now(), cancelled: false };
+      var current = rec;
+      recorder.addEventListener('dataavailable', function (e) { if (e.data && e.data.size) current.chunks.push(e.data); });
+      recorder.addEventListener('stop', function () { finishRecording(current); });
+      recorder.start(250);
+      voiceUI(part, 'live');
+      var timer = $('[data-voice-timer]', part);
+      timer.textContent = '0:00';
+      current.timer = setInterval(function () {
+        var secs = (Date.now() - current.started) / 1000;
+        timer.textContent = fmt(secs);
+        if (secs >= VOICE_MAX && recorder.state === 'recording') recorder.stop();
+      }, 250);
+    }).catch(function () {
+      toast('No se pudo usar el micrófono. Revisa los permisos del navegador.', 'error');
+    });
+  }
+
+  document.addEventListener('click', function (e) {
+    var part = e.target.closest('[data-composer-part]');
+    if (!part) return;
+    if (e.target.closest('[data-voice-start]')) return startRecording(part);
+    if (e.target.closest('[data-voice-stop]')) { if (rec && rec.part === part) rec.recorder.stop(); return; }
+    if (e.target.closest('[data-voice-cancel]')) {
+      if (rec && rec.part === part) { rec.cancelled = true; rec.recorder.stop(); }
+      return;
+    }
+    if (e.target.closest('[data-voice-discard]')) return discardVoice(part);
+    if (e.target.closest('[data-voice-preview]') && part._voice) {
+      var a = part._voice;
+      if (a.paused) { stopPreviews(); if (Player.audio && !Player.audio.paused) Player.audio.pause(); a.currentTime = 0; a.play(); }
+      else a.pause();
+    }
+  });
+  // Si se sale de la página grabando, se corta la grabación
+  document.addEventListener('turbo:before-visit', function () {
+    if (rec) { rec.cancelled = true; rec.recorder.stop(); }
   });
 
   // "Reproducir hilo": todos los fragmentos seguidos, desde el primero
