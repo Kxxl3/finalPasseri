@@ -1,0 +1,20 @@
+-# Etiquetas para la vista previa al compartir (WhatsApp, Telegram, X, Facebook…)
+-# locals: title, description, url, image (URL absoluta o nil), type, audio (opcional)
+%meta{name: 'description', content: description}
+%link{rel: 'canonical', href: url}
+%meta{property: 'og:site_name', content: 'Passeri'}
+%meta{property: 'og:type', content: type}
+%meta{property: 'og:title', content: title}
+%meta{property: 'og:description', content: description}
+%meta{property: 'og:url', content: url}
+%meta{property: 'og:locale', content: 'es_ES'}
+- if image
+  %meta{property: 'og:image', content: image}
+  %meta{property: 'og:image:alt', content: title}
+- if local_assigns[:audio]
+  %meta{property: 'og:audio', content: audio}
+%meta{name: 'twitter:card', content: (image ? 'summary_large_image' : 'summary')}
+%meta{name: 'twitter:title', content: title}
+%meta{name: 'twitter:description', content: description}
+- if image
+  %meta{name: 'twitter:image', content: image}

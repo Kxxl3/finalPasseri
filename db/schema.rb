@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema.define(version: 2026_12_04_100000) do
+ActiveRecord::Schema.define(version: 2026_12_04_120000) do
 
   create_table "active_storage_attachments", charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
     t.string "name", null: false
@@ -70,8 +70,12 @@ ActiveRecord::Schema.define(version: 2026_12_04_100000) do
     t.datetime "read_at"
     t.datetime "created_at", precision: 6, null: false
     t.datetime "updated_at", precision: 6, null: false
+    t.bigint "actor_id"
+    t.bigint "post_id"
     t.index ["read_at"], name: "index_notifications_on_read_at"
+    t.index ["recipient_type", "recipient_id", "read_at"], name: "index_notifications_on_recipient_and_read"
     t.index ["recipient_type", "recipient_id"], name: "index_notifications_on_recipient"
+    t.index ["type", "actor_id", "post_id"], name: "index_notifications_on_type_and_actor_id_and_post_id"
   end
 
   create_table "posts", charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|

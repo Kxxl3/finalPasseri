@@ -13,6 +13,7 @@ class Post < ApplicationRecord
   has_many :comments, dependent: :destroy
   has_many :recommendations, dependent: :delete_all
   has_many :recommenders, through: :recommendations, source: :user
+  has_many :related_notifications, class_name: 'Notification', dependent: :delete_all
   has_one_attached :file
   has_one_attached :photo
 

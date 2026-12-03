@@ -5,6 +5,7 @@ class CommentsController < ApplicationController
   def create
     @comment = @post.comments.new(comment_params.merge(user: current_user))
     if @comment.save
+      CommentNotification.notify(recipient: @post.user, actor: current_user, post: @post, comment: @comment)
       redirect_to post_path(@post, anchor: 'comentarios'), status: :see_other
     else
       redirect_to post_path(@post, anchor: 'comentarios'),

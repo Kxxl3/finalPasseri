@@ -1,0 +1,34 @@
+- content_for :title, 'Notificaciones'
+- content_for :content_class, 'content--narrow'
+.page-head
+  %div
+    %h1 Notificaciones
+    %p Quién escucha, sigue, recomienda y comenta tu música.
+
+- if @notifications.empty?
+  = render 'shared/empty', icon: 'bell', title: 'Todo tranquilo por aquí',
+    text: 'Cuando alguien te siga o dé «me gusta», recomiende o comente tus canciones, lo verás aquí.',
+    action_label: 'Subir una canción', action_path: new_post_path
+- else
+  .panel{style: 'padding:6px'}
+    - @groups.each do |label, items|
+      .notif__day= label
+      .notif-list
+        - items.each do |record|
+          - n = record.to_notification
+          - actor = record.actor || n.actor
+          - next unless actor
+          = link_to n.url, class: "notif#{' is-unread' if @unread_ids.include?(record.id)}" do
+            .notif__avatar
+              = avatar_for(actor, size: 44)
+              %span.notif__kind{class: "notif__kind--#{n.kind}"}
+                = icon({ like: 'heart', follow: 'user-plus', recommend: 'repeat', comment: 'message' }[n.kind], size: 12)
+            .notif__body
+              %div
+                %strong= actor.display_name
+                = n.message
+              - if n.quote
+                .notif__quote.truncate “#{n.quote}”
+              .subtle= short_time_ago(record.created_at)
+            - if record.post
+              .notif__thumb= cover_for(record.post)

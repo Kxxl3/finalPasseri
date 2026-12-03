@@ -338,6 +338,47 @@
   if (document.readyState !== 'loading') onLoad();
   else document.addEventListener('DOMContentLoaded', onLoad);
 
+  /* Compartir: menú nativo del móvil o, si no existe, copiar el enlace */
+  function toast(message, kind) {
+    var box = document.getElementById('toasts');
+    if (!box) return;
+    var t = document.createElement('div');
+    t.className = 'toast toast--' + (kind || 'success');
+    t.setAttribute('role', 'status');
+    t.innerHTML = '<span class="toast__dot"></span><span></span>';
+    t.lastChild.textContent = message;
+    box.appendChild(t);
+    setTimeout(function () { dismiss(t); }, 3000);
+  }
+  document.addEventListener('click', function (e) {
+    var btn = e.target.closest('[data-share-url]');
+    if (!btn) return;
+    var data = { title: btn.dataset.shareTitle, text: btn.dataset.shareText, url: btn.dataset.shareUrl };
+    if (navigator.share && /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)) {
+      navigator.share(data).catch(function () {});
+      return;
+    }
+    var done = function () { toast('Enlace copiado. ¡Pégalo donde quieras!'); };
+    // Respaldo para navegadores que bloquean el portapapeles moderno
+    var legacyCopy = function () {
+      var area = document.createElement('textarea');
+      area.value = data.url;
+      area.setAttribute('readonly', '');
+      area.style.cssText = 'position:fixed;opacity:0;top:0;left:0';
+      document.body.appendChild(area);
+      area.select();
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (err) { ok = false; }
+      area.remove();
+      if (ok) done(); else toast('Copia este enlace: ' + data.url, 'info');
+    };
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(data.url).then(done, legacyCopy);
+    } else {
+      legacyCopy();
+    }
+  });
+
   /* Botón "Reproducir todo" y bloqueo de doble envío en formularios sin Turbo */
   document.addEventListener('click', function (e) {
     if (!e.target.closest('[data-play-all]')) return;

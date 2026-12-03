@@ -1,8 +1,9 @@
 class ApplicationController < ActionController::Base
   before_action :configure_permitted_parameters, if: :devise_controller?
+  before_action :remember_public_page
 
   rescue_from ActiveRecord::RecordNotFound do
-    render 'errors/not_found', status: :not_found, layout: user_signed_in? ? 'application' : 'devise'
+    render 'errors/not_found', status: :not_found, layout: 'application'
   end
 
   helper_method :liked?, :likes_count, :recommended?, :recommenders_for
@@ -50,6 +51,14 @@ class ApplicationController < ActionController::Base
 
   def configure_permitted_parameters
     devise_parameter_sanitizer.permit(:sign_up, keys: [:name])
+  end
+
+  # Si alguien sin cuenta llega a una canción o perfil compartido y luego inicia sesión
+  # o se registra, vuelve a esa misma página.
+  def remember_public_page
+    return if user_signed_in? || devise_controller? || !request.get? || !request.format.html? || request.xhr?
+
+    store_location_for(:user, request.fullpath)
   end
 
   def after_sign_in_path_for(resource)

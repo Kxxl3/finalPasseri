@@ -6,12 +6,16 @@ class FollowsController < ApplicationController
     unless @user == current_user || current_user.following?(@user)
       current_user.send_follow_request_to(@user)
       @user.accept_follow_request_of(current_user)
+      FollowNotification.notify(recipient: @user, actor: current_user)
     end
     respond
   end
 
   def unfollow
-    current_user.unfollow(@user) if current_user.following?(@user)
+    if current_user.following?(@user)
+      current_user.unfollow(@user)
+      FollowNotification.retract(recipient: @user, actor: current_user)
+    end
     respond
   end
 

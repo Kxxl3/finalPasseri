@@ -607,3 +607,40 @@ button { font: inherit; color: inherit; }
 @media (max-width: 900px) {
   .rec-btn span:not(.rec-btn__count) { display: none; }
 }
+
+/* ---------- Visitantes sin cuenta y compartir ---------- */
+.like-btn--icon { width: 34px; padding: 0; justify-content: center; }
+.like-btn--icon span { display: none; }
+.guest-card { margin-top: 18px; padding: 18px; }
+.guest-card h3 { font-size: 17px; margin-bottom: 6px; }
+.guest-card p { color: var(--text-2); font-size: 13px; margin-bottom: 14px; }
+.guest-card .btn + .btn { margin-top: 6px; }
+.guest-banner { display: flex; align-items: center; gap: 14px; padding: 14px 18px; margin-bottom: 20px; border-radius: var(--radius); background: var(--accent-soft); border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--border)); font-size: 14px; }
+.guest-banner > span { flex: 1; }
+.guest-banner .icon { color: var(--accent-text); }
+.bottom-nav--guest { grid-template-columns: repeat(3, 1fr); }
+@media (max-width: 900px) {
+  .guest-banner { flex-wrap: wrap; }
+  .is-guest .topbar__actions .btn--ghost { display: none; }
+}
+
+/* ---------- Notificaciones ---------- */
+.bell { position: relative; }
+.bell__badge { position: absolute; top: 2px; right: 2px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 99px; background: var(--accent-2); color: #fff; font-size: 11px; font-weight: 700; display: grid; place-items: center; border: 2px solid var(--bg); line-height: 1; }
+.notif-list { display: flex; flex-direction: column; gap: 2px; padding: 8px; }
+.notif { display: flex; align-items: center; gap: 14px; padding: 12px; border-radius: var(--radius); position: relative; transition: background .15s; }
+.notif:hover { background: var(--surface-hover); }
+.notif.is-unread { background: var(--accent-soft); }
+.notif.is-unread::before { content: ''; position: absolute; left: -2px; top: 50%; width: 6px; height: 6px; margin-top: -3px; border-radius: 99px; background: var(--accent); }
+.notif__avatar { position: relative; flex-shrink: 0; }
+.notif__kind { position: absolute; right: -4px; bottom: -4px; width: 22px; height: 22px; border-radius: 99px; display: grid; place-items: center; color: #fff; border: 2px solid var(--surface); }
+.notif__kind--like { background: var(--accent-2); }
+.notif__kind--follow { background: var(--accent); }
+.notif__kind--recommend { background: var(--success); }
+.notif__kind--comment { background: #3b82f6; }
+.notif__kind .icon { fill: none; }
+.notif__body { flex: 1; min-width: 0; font-size: 14px; }
+.notif__body strong { font-weight: 600; }
+.notif__quote { color: var(--text-2); margin-top: 2px; }
+.notif__thumb { width: 44px; height: 44px; border-radius: 8px; overflow: hidden; flex-shrink: 0; }
+.notif__day { font-size: 12px; text-transform: uppercase; letter-spacing: .1em; color: var(--text-3); font-weight: 700; padding: 14px 12px 6px; }

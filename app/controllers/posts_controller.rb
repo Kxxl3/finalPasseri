@@ -1,7 +1,9 @@
 class PostsController < ApplicationController
   PER_PAGE = 12
 
-  before_action :authenticate_user!
+  # Páginas que se pueden ver y compartir sin cuenta
+  PUBLIC_ACTIONS = %i[show tendencias play].freeze
+  before_action :authenticate_user!, except: PUBLIC_ACTIONS
   before_action :set_post, only: %i[show edit update destroy upvote recommend play]
   before_action :authorize_owner!, only: %i[edit update destroy]
 
@@ -62,8 +64,10 @@ class PostsController < ApplicationController
   def upvote
     if current_user.voted_up_on?(@post)
       @post.unvote_by(current_user)
+      LikeNotification.retract(recipient: @post.user, actor: current_user, post: @post)
     else
       @post.upvote_by(current_user)
+      LikeNotification.notify(recipient: @post.user, actor: current_user, post: @post)
     end
     load_engagement([@post])
 
@@ -78,9 +82,11 @@ class PostsController < ApplicationController
     existing = current_user.recommendations.find_by(post: @post)
     if existing
       existing.destroy
+      RecommendNotification.retract(recipient: @post.user, actor: current_user, post: @post)
     else
       rec = current_user.recommendations.create(post: @post)
       flash.now[:alert] = rec.errors.full_messages.to_sentence if rec.errors.any?
+      RecommendNotification.notify(recipient: @post.user, actor: current_user, post: @post) if rec.persisted?
     end
     @post.reload
     load_engagement([@post])
@@ -101,13 +107,15 @@ class PostsController < ApplicationController
 
   def load_feed_extras
     load_engagement(@posts)
+    @trending_sidebar = Post.trending.with_assets.limit(5) unless action_name == 'tendencias'
+    return unless user_signed_in?
+
     @suggested_users = User.where.not(id: current_user.following.select(:id))
                            .where.not(id: current_user.id)
                            .joins(:posts).group('users.id')
                            .order(Arel.sql('COUNT(posts.id) DESC'))
                            .includes(user_photo_attachment: :blob)
                            .limit(5)
-    @trending_sidebar = Post.trending.with_assets.limit(5) unless action_name == 'tendencias'
   end
 
   def set_post
