@@ -1,0 +1,42 @@
+-# locals: heading, subheading, empty_title, empty_text, empty_action_label, empty_action_path
+- content_for :title, heading
+.page-head
+  %div
+    %h1= heading
+    %p= subheading
+  %nav.tabs{'aria-label': 'Feeds'}
+    = link_to 'Para ti', para_ti_path, class: "tab#{' is-active' if action_name == 'para_ti'}"
+    = link_to 'Siguiendo', seguidos_path, class: "tab#{' is-active' if action_name == 'seguidos'}"
+    = link_to 'Tendencias', tendencias_path, class: "tab#{' is-active' if action_name == 'tendencias'}"
+
+.feed-layout
+  %section
+    - if @posts.any?
+      .feed
+        - @posts.each do |post|
+          = render 'shared/track', post: post
+      = paginate @posts, window: 2
+    - else
+      = render 'shared/empty', title: empty_title, text: empty_text, icon: 'music',
+        action_label: local_assigns[:empty_action_label], action_path: local_assigns[:empty_action_path]
+
+  %aside.aside
+    - if @trending_sidebar.present?
+      .panel
+        %h2.section-title
+          Lo más escuchado
+          = link_to 'Ver todo', tendencias_path
+        .mini-list
+          - @trending_sidebar.each_with_index do |post, i|
+            = render 'shared/mini_track', post: post, rank: i + 1
+    - if @suggested_users.present?
+      .panel
+        %h2.section-title Artistas para seguir
+        - @suggested_users.each do |user|
+          = render 'shared/person', user: user
+    .panel{style: 'background:var(--gradient);border:0;color:#fff'}
+      %h2{style: 'font-size:20px'} ¿Tienes un tema nuevo?
+      %p{style: 'opacity:.85;margin:8px 0 16px'} Súbelo en segundos y empieza a sumar oyentes.
+      = link_to new_post_path, class: 'btn', style: 'background:#fff;color:#15151c' do
+        = icon('upload', size: 16)
+        Subir canción

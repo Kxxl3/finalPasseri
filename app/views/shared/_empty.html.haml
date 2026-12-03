@@ -1,0 +1,6 @@
+.empty
+  .empty__icon= icon(local_assigns[:icon] || 'music', size: 28)
+  %h3= title
+  %p= text
+  - if local_assigns[:action_label]
+    = link_to action_label, action_path, class: 'btn btn--primary'

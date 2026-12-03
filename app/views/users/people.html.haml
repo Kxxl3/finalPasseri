@@ -1,0 +1,18 @@
+- content_for :title, "#{@title} de #{@user.display_name}"
+- content_for :content_class, 'content--narrow'
+.page-head
+  %div
+    = link_to profile_path(@user), class: 'btn btn--ghost btn--sm', style: 'margin-bottom:10px;margin-left:-12px' do
+      = icon('arrow-left', size: 16)
+      = @user.display_name
+    %h1= @title
+  %nav.tabs
+    = link_to 'Seguidores', followers_path(@user), class: "tab#{' is-active' if action_name == 'followers'}"
+    = link_to 'Siguiendo', following_path(@user), class: "tab#{' is-active' if action_name == 'following'}"
+- if @people.any?
+  .panel
+    - @people.each do |person|
+      = render 'shared/person', user: person
+- else
+  = render 'shared/empty', icon: 'users', title: 'Nadie por aquí',
+    text: (action_name == 'followers' ? 'Todavía no tiene seguidores.' : 'Todavía no sigue a nadie.')

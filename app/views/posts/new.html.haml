@@ -1,9 +1,8 @@
-%br
-.columns
-  .column
-    .card
-      .card-content 
-        %h2.title.is-2 ¿Que vas a subir hoy?
-        %hr
-        = render 'posts/form'
-       
+- content_for :title, 'Subir canción'
+- content_for :content_class, 'content--narrow'
+.page-head
+  %div
+    %h1 Sube tu música
+    %p Comparte tu nuevo tema con la comunidad de Passeri.
+.panel
+  = render 'form'

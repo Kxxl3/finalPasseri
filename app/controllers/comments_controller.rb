@@ -1,41 +1,34 @@
 class CommentsController < ApplicationController
   before_action :authenticate_user!
+  before_action :set_post
 
-  # Método para crear un comentario
   def create
-    # Se crea un nuevo comentario asociado al usuario actual
-    @comment = current_user.comments.new(comment_params)
-    
-    # Si el comentario no se guarda correctamente, se muestra un mensaje de error
-    if !@comment.save
-      flash[:notice] = @comment.errors.full_messages.to_sentence
+    @comment = @post.comments.new(comment_params.merge(user: current_user))
+    if @comment.save
+      redirect_to post_path(@post, anchor: 'comentarios'), status: :see_other
+    else
+      redirect_to post_path(@post, anchor: 'comentarios'),
+                  alert: @comment.errors.full_messages.to_sentence, status: :see_other
     end
-    
-    # Se redirige a la página del post donde se hizo el comentario
-    redirect_to post_path(params[:post_id])
   end
 
-  # Método para eliminar un comentario
   def destroy
-    # Se busca el comentario por su ID
-    @comment = Comment.find(params[:id])
-    
-    # Se verifica que el usuario actual sea el autor del comentario
-    if current_user == @comment.user
-      # Se elimina el comentario
-      @comment.destroy
-      
-      # Se redirige de vuelta a la página del post con un mensaje de éxito
-      redirect_to post_path(@comment.post), notice: "Comentario eliminado correctamente."
+    comment = @post.comments.find(params[:id])
+    if comment.user == current_user || @post.user == current_user
+      comment.destroy
+      redirect_to post_path(@post, anchor: 'comentarios'), notice: 'Comentario eliminado.', status: :see_other
+    else
+      redirect_to post_path(@post), alert: 'No puedes eliminar este comentario.', status: :see_other
     end
   end
 
   private
 
-  # Método privado para definir los parámetros permitidos para el comentario
+  def set_post
+    @post = Post.friendly.find(params[:post_id])
+  end
+
   def comment_params
-    params.require(:comment)
-      .permit(:content)
-      .merge(post_id: Post.friendly.find(params[:post_id]).id)
+    params.require(:comment).permit(:content)
   end
 end

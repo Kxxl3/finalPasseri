@@ -1,7 +1,0 @@
-- if @following_users.size > 0
-  - @following_users.each do |user|
-    - user.posts.each do |post|
-      = render "partials/post_card", post: post
-- else
-  .notification.is-danger
-    Aun no sigues a ningún usuario

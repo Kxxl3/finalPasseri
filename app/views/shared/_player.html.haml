@@ -1,0 +1,27 @@
+#player.player{'data-turbo-permanent': true, 'aria-label': 'Reproductor'}
+  %audio#player-audio{preload: 'metadata'}
+  .player__track
+    .player__art{'data-player-art': true}
+    .truncate
+      %a.player__title.truncate{'data-player-title': true, href: '#'}
+      .player__artist.truncate{'data-player-artist': true}
+  .player__center
+    .player__buttons
+      %button.icon-btn{type: 'button', 'data-player-prev': true, 'aria-label': 'Anterior'}= icon('skip-back', size: 18)
+      %button.play-btn{type: 'button', 'data-player-toggle': true, 'aria-label': 'Reproducir'}
+        %span.icon-play= icon('play', size: 18)
+        %span.icon-pause= icon('pause', size: 18)
+      %button.icon-btn{type: 'button', 'data-player-next': true, 'aria-label': 'Siguiente'}= icon('skip-forward', size: 18)
+    .player__progress
+      %span.player__time{'data-player-current': true} 0:00
+      %input.range{type: 'range', min: 0, max: 100, step: 0.1, value: 0, 'data-player-seek': true, 'aria-label': 'Progreso'}
+      %span.player__time{'data-player-duration': true} 0:00
+  .player__right
+    %span.eq{'aria-hidden': true}
+      %span{style: 'height:60%'}
+      %span{style: 'height:100%'}
+      %span{style: 'height:40%'}
+    %button.icon-btn{type: 'button', 'data-player-mute': true, 'aria-label': 'Silenciar'}
+      %span.icon-vol= icon('volume', size: 18)
+      %span.icon-muted= icon('volume-x', size: 18)
+    %input.range.player__volume{type: 'range', min: 0, max: 100, value: 80, 'data-player-volume': true, 'aria-label': 'Volumen'}

@@ -1,0 +1,10 @@
+.person
+  = link_to profile_path(user) do
+    = avatar_for(user, size: 44)
+  .person__info
+    = link_to user.display_name, profile_path(user), class: 'person__name truncate', style: 'display:block'
+    .subtle.truncate
+      = pluralize(user.posts.size, 'canción', plural: 'canciones')
+      ·
+      = pluralize(user.followers.size, 'seguidor', plural: 'seguidores')
+  = render 'shared/follow_button', user: user, size: 'btn--sm'

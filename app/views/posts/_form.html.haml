@@ -1,37 +1,36 @@
-= form_for @post do |f|
-  - if @post.errors.any?
-    %ul.form-errors
-      - @post.errors.full_messages.each do |error|
-        %li.error= error
+= form_with model: @post, local: true, multipart: true, class: 'form', html: { data: { turbo: false } } do |f|
+  = render 'shared/form_errors', record: @post
+  .upload-grid
+    .field
+      %span.label Portada
+      %label.dropzone.dropzone--art{class: ('has-preview has-file' if @post.photo.attached? && @post.photo.persisted?), 'data-preview': true}
+        - if @post.photo.attached? && @post.photo.persisted?
+          = image_tag url_for(@post.photo), alt: ''
+        .dropzone__overlay
+          .dropzone__icon= icon('image', size: 24)
+          %strong Elige una imagen
+          %span.hint JPG, PNG, GIF o WEBP · máx. 10 MB
+        = f.file_field :photo, accept: 'image/jpeg,image/png,image/gif,image/webp'
 
-  .field
-    = f.label :title, "Título", class: "label"
-    .control
-      = f.text_field :title, class: "input", placeholder: "Ingresa el título de la canción"
-
-  .file.is-info.has-name.mb-4.is-fullwidth
-    %label.file-label
-      %input.file-input{name: "resume", type: "file"}/
-      %span.file-cta
-        %span.file-icon
-          %i.fas.fa-cloud-upload-alt
-        %span.file-label
-          Seleccionar archivo de canción
-        = f.file_field :file
-        = f.object.file.blob.filename if f.object.file.attached?
-
-  .file.is-info.has-name.mb-4.is-fullwidth
-    %label.file-label
-      %input.file-input{name: "resume", type: "file"}/
-      %span.file-cta
-        %span.file-icon
-          %i.fas.fa-cloud-upload-alt
-        %span.file-label
-          Seleccionar foto
-        = f.file_field :photo
-        = f.object.photo.blob.filename if f.object.photo.attached?
-
-  .actions
-    = f.submit 'Guardar', class: "button is-primary is-fullwidth"
-    %button.button.is-danger.is-fullwidth{type: "button"}
-      = link_to "Volver atrás", "javascript:history.back()", class: "has-text-white"
+    .form
+      .field
+        %span.label Archivo de audio
+        %label.dropzone{class: ('has-file' if @post.file.attached? && @post.file.persisted?)}
+          .dropzone__icon= icon('music', size: 24)
+          - if @post.file.attached? && @post.file.persisted?
+            %strong Cambiar archivo de audio
+            %span.file-name{'data-file-name': true}= @post.file.filename
+          - else
+            %strong Arrastra tu canción aquí o haz clic
+            %span.file-name{'data-file-name': true}
+            %span.hint MP3, WAV, OGG, FLAC, M4A o AAC · máx. 50 MB
+          = f.file_field :file, accept: 'audio/*', 'data-fill-title': 'post_title'
+      .field
+        = f.label :title, 'Título', class: 'label'
+        = f.text_field :title, class: 'input', maxlength: 60, required: true, placeholder: 'Ponle nombre a tu tema', 'data-counter': true
+        %span.counter{'data-counter-of': 'post_title'}
+      .form-actions
+        = link_to 'Cancelar', (@post.persisted? ? post_path(@post) : para_ti_path), class: 'btn btn--ghost'
+        = f.button class: 'btn btn--primary' do
+          = icon(@post.persisted? ? 'check' : 'upload', size: 18)
+          = @post.persisted? ? 'Guardar cambios' : 'Publicar'

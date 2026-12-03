@@ -1,21 +1,20 @@
-
-%html
+!!!
+%html{lang: 'es', 'data-theme': 'dark'}
   %head
-    %meta{content: "text/html; charset=UTF-8", "http-equiv" => "Content-Type"}/
-    %title AppPasseri
-    %meta{content: "width=device-width,initial-scale=1", name: "viewport"}/
-    = csrf_meta_tags
-    = csp_meta_tag
-    = stylesheet_link_tag 'application', media: 'all', 'data-turbolinks-track': 'reload'
-  %body.background-red
-    .hero
-      .hero-body
-        .columns
-          .column.is-half.is-offset-one-quarter
-            .has-text-centered
-              %h1.title.is-1.main-title Passeri
-              %br
-              
-            .card
-              .card-content
-                = yield
+    = render 'layouts/head'
+  %body
+    = render 'layouts/flash'
+    .auth
+      %section.auth__showcase
+        .brand{style: 'padding:0'}
+          %span.brand__mark= icon('headphones', size: 18)
+          Passeri
+        %div
+          %h1 Donde la música nueva encuentra a su público.
+          %p Sube tus canciones, descubre artistas emergentes y conecta con gente que vibra con lo mismo que tú.
+        .auth__bars{'aria-hidden': true}
+          - 36.times do |i|
+            %span{style: "height:#{30 + (Math.sin(i * 0.7) * 0.5 + 0.5) * 70}%;animation-delay:-#{(i * 0.13).round(2)}s"}
+      %main.auth__panel
+        .auth__card
+          = yield

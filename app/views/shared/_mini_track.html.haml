@@ -1,0 +1,13 @@
+%div.mini-track{data: track_data(post)}
+  %span.mini-track__rank= rank
+  .mini-track__art
+    = cover_for(post)
+    %button.mini-play{type: 'button', 'data-play': true, 'aria-label': "Reproducir #{post.title}"}
+      %span.icon-play= icon('play', size: 16)
+      %span.icon-pause= icon('pause', size: 16)
+  .truncate
+    = link_to post.title, post_path(post), class: 'mini-track__title truncate', style: 'display:block'
+    .subtle.truncate= post.user.display_name
+  .subtle.stat
+    = icon('play', size: 11)
+    = compact_number(post.plays_count)

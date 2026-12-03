@@ -1,27 +1,22 @@
-%h2.title-is-3 Entra y comparte tu musica con todo el mundo ;)
-%hr
-
+- content_for :title, 'Iniciar sesión'
+%h2 Bienvenido de nuevo
+%p Inicia sesión para seguir escuchando.
 = render 'devise/shared/socials'
-
-= form_for(resource, as: resource_name, url: session_path(resource_name)) do |f| 
+= form_for resource, as: resource_name, url: session_path(resource_name), html: { class: 'form', data: { turbo: false } } do |f|
   .field
-    = f.label "Correo email", class: "label"
-    .control
-      = f.email_field :email, autofocus: true, autocomplete: "email", class: "input"
-
+    = f.label :email, 'Correo electrónico', class: 'label'
+    = f.email_field :email, autofocus: true, autocomplete: 'email', class: 'input', required: true, placeholder: 'tu@correo.com'
   .field
-    = f.label :password, class: "label"
-    .control
-      = f.password_field :password, autocomplete: "off", class: "input"
-
+    %div{style: 'display:flex;justify-content:space-between;align-items:baseline'}
+      = f.label :password, 'Contraseña', class: 'label'
+      = link_to '¿La has olvidado?', new_password_path(resource_name), class: 'subtle', style: 'color:var(--accent-text);font-weight:600'
+    = f.password_field :password, autocomplete: 'current-password', class: 'input', required: true, placeholder: '••••••••'
   - if devise_mapping.rememberable?
-    .field
-      .control
-        = f.label class: "checkbox" do
-          = f.check_box :remember_me
-          %span Recuérdame
-
-  .actions 
-    = f.submit "Iniciar sesión", class: "button is-info is-rounded is-fullwidth"
-
-= render "devise/shared/links"
+    %label.checkbox
+      = f.check_box :remember_me
+      Mantener la sesión iniciada
+  = f.button 'Iniciar sesión', class: 'btn btn--primary btn--block btn--lg'
+.auth__links
+  %span
+    ¿No tienes cuenta?
+    = link_to 'Regístrate gratis', new_registration_path(resource_name)

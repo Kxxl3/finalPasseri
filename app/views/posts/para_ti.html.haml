@@ -1,8 +1,5 @@
-.tabs
-  %ul
-    %li.is-active
-      %a{ href: para_ti_path } Para ti
-    %li
-      %a{ href: seguidos_path } Seguidos
-.tab-content
-= render "partials/para_ti"
+= render 'feed', heading: "Hola, #{current_user.display_name}",
+  subheading: 'Lo último que se ha subido a Passeri.',
+  empty_title: 'Todavía no hay canciones',
+  empty_text: 'Sé la primera persona en compartir algo.',
+  empty_action_label: 'Subir canción', empty_action_path: new_post_path

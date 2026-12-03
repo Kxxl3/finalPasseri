@@ -1,0 +1,36 @@
+- content_for :title, (@query.present? ? "«#{@query}»" : 'Buscar')
+.page-head
+  %div
+    %h1
+      - if @query.present?
+        Resultados para «#{@query}»
+      - else
+        Buscar
+    %p Encuentra canciones y artistas.
+
+%form.searchbox{action: search_path, method: 'get', role: 'search', style: 'max-width:640px;margin-bottom:32px;display:block'}
+  = icon('search', size: 18)
+  %input{type: 'search', name: 'q', value: @query, placeholder: '¿Qué quieres escuchar?', autofocus: @query.blank?, 'aria-label': 'Buscar', style: 'height:52px;font-size:16px'}
+
+- if @query.blank?
+  = render 'shared/empty', icon: 'search', title: 'Empieza a escribir',
+    text: 'Busca por título de canción, nombre de artista o correo.'
+- elsif @users.empty? && @posts.empty?
+  = render 'shared/empty', icon: 'search', title: 'Sin resultados',
+    text: "No hemos encontrado nada para «#{@query}». Prueba con otras palabras."
+- else
+  - if @users.any?
+    %h2.section-title Artistas
+    .grid{style: 'margin-bottom:36px'}
+      - @users.each do |user|
+        .card.card--user
+          = link_to profile_path(user) do
+            = avatar_for(user, size: 96)
+            %span.card__title.truncate= user.display_name
+          .card__sub{style: 'margin-bottom:12px'}= pluralize(user.followers.size, 'seguidor', plural: 'seguidores')
+          = render 'shared/follow_button', user: user, size: 'btn--sm'
+  - if @posts.any?
+    %h2.section-title Canciones
+    .grid
+      - @posts.each do |post|
+        = render 'shared/track_card', post: post

@@ -1,0 +1,10 @@
+- unless user == current_user
+  %div{id: dom_id(user, :follow)}
+    - if current_user.following?(user)
+      = button_to unfollow_user_path(user), method: :post, params: { size: local_assigns[:size] }, class: "btn btn--secondary #{local_assigns[:size]}" do
+        = icon('user-check', size: 16)
+        Siguiendo
+    - else
+      = button_to follow_user_path(user), method: :post, params: { size: local_assigns[:size] }, class: "btn btn--primary #{local_assigns[:size]}" do
+        = icon('user-plus', size: 16)
+        Seguir

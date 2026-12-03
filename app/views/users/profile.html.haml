@@ -1,18 +1,25 @@
-.container.is-flex
-  .row.justify-content-center
-    .col-md-6
-      = render "partials/profile_card", user: @user
-    .col-md-12
-      .columns
-        .column
-          .has-background-gray.p-4
-            - if @user.posts.size > 0
-              - @user.posts.each do |post|
-                = render "partials/post_card", post: post
-            - else
-              .notification.is-danger
-                .container.is-centered
-                  .notification-content
-                    %strong Aun no tienes ningún post
+- content_for :title, @user.display_name
+= render 'users/hero', user: @user
 
-        
+.page-head
+  %nav.tabs{'aria-label': 'Secciones del perfil'}
+    = link_to 'Canciones', profile_path(@user), class: "tab#{' is-active' if @tab == :tracks}"
+    = link_to 'Me gusta', profile_likes_path(@user), class: "tab#{' is-active' if @tab == :likes}"
+  - if @posts.any?
+    %button.btn.btn--primary{type: 'button', 'data-play-all': true}
+      = icon('play', size: 16)
+      Reproducir todo
+
+- if @posts.any?
+  .grid
+    - @posts.each do |post|
+      = render 'shared/track_card', post: post
+  = paginate @posts, window: 2
+- elsif @tab == :likes
+  = render 'shared/empty', icon: 'heart', title: 'Sin «me gusta» todavía',
+    text: (@user == current_user ? 'Las canciones que marques con ♥ aparecerán aquí.' : "#{@user.display_name} aún no ha marcado ninguna canción."),
+    action_label: (@user == current_user ? 'Explorar tendencias' : nil), action_path: tendencias_path
+- else
+  = render 'shared/empty', icon: 'music', title: 'Aún no hay canciones',
+    text: (@user == current_user ? 'Sube tu primer tema y empieza a sumar oyentes.' : "#{@user.display_name} todavía no ha publicado nada."),
+    action_label: (@user == current_user ? 'Subir canción' : nil), action_path: new_post_path

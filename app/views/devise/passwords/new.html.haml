@@ -1,14 +1,11 @@
-%h2.title.is-3 ¿Olvidaste tu contraseña?
-
-= simple_form_for(resource, as: resource_name, url: password_path(resource_name), html: { method: :post }) do |f|
-  = devise_error_messages!
-
+- content_for :title, 'Recuperar contraseña'
+%h2 ¿Olvidaste tu contraseña?
+%p Te enviaremos un enlace para crear una nueva.
+= form_for resource, as: resource_name, url: password_path(resource_name), html: { method: :post, class: 'form', data: { turbo: false } } do |f|
+  = render 'devise/shared/errors', resource: resource
   .field
-    = f.label :email, "Correo electrónico", class: "label"
-    .control
-      = f.email_field :email, autofocus: true, autocomplete: "email", class: "input"
-
-  .actions 
-    = f.submit "Recuperar Contraseña", class: "button is-info is-rounded is-fullwidth"
-  
-= render "devise/shared/links"
+    = f.label :email, 'Correo electrónico', class: 'label'
+    = f.email_field :email, autofocus: true, autocomplete: 'email', class: 'input', required: true, placeholder: 'tu@correo.com'
+  = f.button 'Enviar enlace', class: 'btn btn--primary btn--block btn--lg'
+.auth__links
+  = link_to '← Volver a iniciar sesión', new_session_path(resource_name)

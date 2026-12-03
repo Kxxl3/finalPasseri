@@ -1,0 +1,6 @@
+- if record.errors.any?
+  .form-errors{role: 'alert'}
+    %strong Revisa lo siguiente:
+    %ul
+      - record.errors.full_messages.each do |msg|
+        %li= msg
