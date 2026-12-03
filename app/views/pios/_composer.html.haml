@@ -1,60 +1,24 @@
--# Cuadro para escribir un pío. locals: pio, preset_post (opcional), preset_start (opcional), return_to (opcional)
-- preset_post = local_assigns[:preset_post]
-- preset = preset_post && { id: preset_post.id, title: preset_post.title, artist: preset_post.user.display_name,
-  src: url_for(preset_post.file), cover: (preset_post.photo.attached? ? url_for(preset_post.photo) : ''),
-  start: local_assigns[:preset_start].to_f,
-  length: (pio.clip_start && pio.clip_end ? (pio.clip_end - pio.clip_start).to_f : nil) }
-= form_with model: pio, url: pios_path, local: true, class: 'composer', data: { composer: true, preset: preset&.to_json } do |f|
-  = render 'shared/form_errors', record: pio
-  = hidden_field_tag :return_to, local_assigns[:return_to]
-  = f.hidden_field :post_id, 'data-clip-field': 'post_id'
-  = f.hidden_field :clip_start, 'data-clip-field': 'clip_start'
-  = f.hidden_field :clip_end, 'data-clip-field': 'clip_end'
-  = f.hidden_field :track_duration, 'data-clip-field': 'track_duration'
-  .composer__row
-    = avatar_for(current_user, size: 44)
-    .composer__field
-      = f.text_area :body, id: "pio_body_#{local_assigns[:return_to] ? 'feed' : 'page'}", class: 'composer__input', rows: 2,
-        maxlength: Pio::MAX_LENGTH, required: true, placeholder: (preset_post ? '¿Qué tiene este momento?' : '¿Qué estás escuchando?'),
-        'data-counter': true, 'data-composer-input': true
-
-      -# Editor del fragmento (lo rellena el JavaScript al elegir canción)
-      .clip-editor{hidden: true, 'data-clip-editor': true}
-        - if preset_post
-          %template{'data-preset-wave': true}= waveform(preset_post, bars: 96)
-        .clip-editor__head
-          .clip-editor__art{'data-editor-art': true}
-          .clip-editor__meta
-            %strong.truncate{'data-editor-title': true}
-            %span.subtle.truncate{'data-editor-artist': true}
-          %button.icon-btn{type: 'button', 'data-clip-remove': true, 'aria-label': 'Quitar canción'}= icon('x', size: 16)
-        .clip-editor__wave{'data-editor-wave': true}
-          .clip-editor__window{'data-editor-window': true}
-          .clip-editor__playhead{'data-editor-playhead': true}
-        .clip-editor__controls
-          %button.play-btn{type: 'button', 'data-clip-preview': true, 'aria-label': 'Escuchar el fragmento'}
-            %span.icon-play= icon('play', size: 16)
-            %span.icon-pause= icon('pause', size: 16)
-          .clip-editor__range
-            %strong{'data-editor-range': true} 0:00 – 0:15
-            %span.subtle Arrastra sobre la onda para elegir el momento
-          .seg{role: 'group', 'aria-label': 'Duración del fragmento'}
-            - [10, 15, 20, 30].each do |len|
-              %button.seg__btn{type: 'button', 'data-clip-length': len, class: ('is-active' if len == 15)} #{len} s
-
-      -# Buscador de canciones
-      .song-picker{hidden: true, 'data-song-picker': true, 'data-url': canciones_pios_path}
-        .searchbox{style: 'max-width:none'}
-          = icon('search', size: 16)
-          %input{type: 'search', placeholder: 'Busca una canción o artista', 'data-song-search': true, 'aria-label': 'Buscar canción'}
-        .song-picker__results{'data-song-results': true}
+-# Cuadro para escribir un pío o un hilo (varias partes encadenadas).
+-# locals: parts (array de Pio), parent (opcional: a qué responde), return_to (opcional), placeholder (opcional)
+- parent = local_assigns[:parent]
+- uid = SecureRandom.hex(3)
+- placeholder = local_assigns[:placeholder] || '¿Qué estás escuchando?'
+- single_label = local_assigns[:submit_label] || (parent ? 'Responder' : 'Piar')
+= form_with url: pios_path, local: true, class: 'composer', data: { composer: true, next_index: parts.size, max_parts: Pio::MAX_THREAD_PARTS } do
+  = hidden_field_tag :return_to, local_assigns[:return_to], id: nil
+  = hidden_field_tag :parent_id, parent&.id, id: nil
+  .composer__parts{'data-parts': true}
+    - parts.each_with_index do |pio, i|
+      = render 'pios/composer_part', pio: pio, index: i, uid: uid, placeholder: (i.zero? ? placeholder : 'Sigue contando…')
+  %template{'data-part-template': true}
+    = render 'pios/composer_part', pio: Pio.new, index: '__INDEX__', uid: uid, placeholder: 'Sigue contando…'
 
   .composer__bar
-    %button.btn.btn--ghost.btn--sm{type: 'button', 'data-composer-add': true}
-      = icon('music', size: 16)
-      %span Añadir fragmento
+    %button.btn.btn--ghost.btn--sm{type: 'button', 'data-part-add': true, title: 'Añade otro pío debajo para contar un hilo'}
+      = icon('plus', size: 16)
+      %span Añadir al hilo
     %span{style: 'flex:1'}
-    %span.counter{'data-counter-of': "pio_body_#{local_assigns[:return_to] ? 'feed' : 'page'}"}
-    = f.button class: 'btn btn--primary btn--sm' do
+    = button_tag type: 'submit', class: 'btn btn--primary btn--sm', 'data-composer-submit': true do
       = icon('send', size: 16)
-      Piar
+      %span{'data-submit-label': true, 'data-single': single_label, 'data-many': 'Publicar hilo'}
+        = parts.size > 1 ? 'Publicar hilo' : single_label

@@ -115,11 +115,55 @@ seed_pios = lambda do
   puts "  💬 #{Pio.count} píos"
 end
 
+# Hilos (varios píos seguidos de la misma persona, cada uno con su fragmento) y respuestas
+seed_threads = lambda do
+  return if Pio.where.not(parent_id: nil).exists?
+
+  users = User.all.to_a
+  posts = Post.includes(:user).to_a
+  threads = [
+    ['Mis 3 momentos favoritos de la semana 🧵', 'El primero: este arranque, sin más.',
+     'Segundo: cuando entra la melodía principal 🔥', 'Y para cerrar, este final. ¿Cuál os quedáis?'],
+    ['Hilo para los que empezáis a producir: escuchad cómo se construye una canción en 3 pasos 👇',
+     'Paso 1: una idea sencilla que se repite.', 'Paso 2: variación sobre la misma idea.']
+  ]
+  replies = ['¡Qué buena selección!', 'Me quedo con el segundo, sin duda', 'Guardado para escucharlo luego 🎧',
+             'No conocía esta canción, gracias por compartir', '100% de acuerdo']
+  threads.each_with_index do |texts, t|
+    author = users.sample
+    time = (30 + t * 20).hours.ago
+    previous = nil
+    texts.each_with_index do |body, i|
+      post = (posts.reject { |p| p.user == author }).sample
+      start = rand(0.0..5.0).round(1)
+      previous = author.pios.create!(body: body, parent: previous, post: (i.zero? && t == 1 ? nil : post),
+                                     clip_start: (i.zero? && t == 1 ? nil : start),
+                                     clip_end: (i.zero? && t == 1 ? nil : (start + rand(5..7)).round(1)),
+                                     track_duration: 12, created_at: time + i.minutes)
+    end
+    head = previous.head
+    (users - [author]).sample(2).each_with_index do |u, i|
+      reply = u.pios.create!(body: replies.sample, parent: head.thread_parts.to_a.sample || head,
+                             created_at: time + (2 + i).hours)
+      ReplyNotification.notify(recipient: author, actor: u, pio: reply)
+      Notification.order(:id).last&.update_columns(created_at: reply.created_at, updated_at: reply.created_at)
+    end
+  end
+  # Algunas respuestas a píos sueltos
+  Pio.top_level.where(thread_parts_count: 0).order('RAND()').limit(3).each do |pio|
+    u = (users - [pio.user]).sample
+    reply = u.pios.create!(body: replies.sample, parent: pio, created_at: pio.created_at + 1.hour)
+    ReplyNotification.notify(recipient: pio.user, actor: u, pio: reply)
+  end
+  puts "  🧵 #{Pio.where('thread_parts_count > 0').count} hilos y #{Pio.where.not(parent_id: nil).where(thread_id: nil).count} respuestas"
+end
+
 if Post.exists?
   puts 'Ya hay canciones; no se generan canciones de ejemplo.'
   seed_recommendations.call
   seed_notifications.call
   seed_pios.call
+  seed_threads.call
   return
 end
 
@@ -183,5 +227,6 @@ end
 seed_recommendations.call
 seed_notifications.call
 seed_pios.call
+seed_threads.call
 
 puts "Listo: #{User.count} usuarios, #{Post.count} canciones. Entra con demo@passeri.test / #{DEMO_PASSWORD}"

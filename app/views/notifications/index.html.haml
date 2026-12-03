@@ -22,7 +22,7 @@
             .notif__avatar
               = avatar_for(actor, size: 44)
               %span.notif__kind{class: "notif__kind--#{n.kind}"}
-                = icon({ like: 'heart', follow: 'user-plus', recommend: 'repeat', comment: 'message', quote: 'quote' }[n.kind], size: 12)
+                = icon({ like: 'heart', follow: 'user-plus', recommend: 'repeat', comment: 'message', quote: 'quote', reply: 'message' }[n.kind], size: 12)
             .notif__body
               %div
                 %strong= actor.display_name

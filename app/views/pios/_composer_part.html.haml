@@ -1,0 +1,57 @@
+-# Una parte del compositor (un pío). locals: pio, index, uid, placeholder
+- preset = pio.post && { id: pio.post.id, title: pio.post.title, artist: pio.post.user.display_name,
+  src: url_for(pio.post.file), cover: (pio.post.photo.attached? ? url_for(pio.post.photo) : ''),
+  start: pio.clip_start.to_f,
+  length: (pio.clip_start && pio.clip_end ? (pio.clip_end - pio.clip_start).to_f : nil) }
+- name = ->(field) { "pios[#{index}][#{field}]" }
+- body_id = "pio_body_#{uid}_#{index}"
+.composer__part{data: { composer_part: true, preset: preset&.to_json }}
+  - if pio.errors.any?
+    = render 'shared/form_errors', record: pio
+  - %w[post_id clip_start clip_end track_duration].each do |field|
+    = hidden_field_tag name.(field), pio.public_send(field), id: nil, 'data-clip-field': field
+  .composer__row
+    .composer__avatar= avatar_for(current_user, size: 44)
+    .composer__field
+      = text_area_tag name.(:body), pio.body, id: body_id, class: 'composer__input', rows: 2,
+        maxlength: Pio::MAX_LENGTH, required: true, placeholder: placeholder,
+        'data-counter': true, 'data-composer-input': true
+
+      -# Editor del fragmento (lo rellena el JavaScript al elegir canción)
+      .clip-editor{hidden: true, 'data-clip-editor': true}
+        - if pio.post
+          %template{'data-preset-wave': true}= waveform(pio.post, bars: 96)
+        .clip-editor__head
+          .clip-editor__art{'data-editor-art': true}
+          .clip-editor__meta
+            %strong.truncate{'data-editor-title': true}
+            %span.subtle.truncate{'data-editor-artist': true}
+          %button.icon-btn{type: 'button', 'data-clip-remove': true, 'aria-label': 'Quitar canción'}= icon('x', size: 16)
+        .clip-editor__wave{'data-editor-wave': true}
+          .clip-editor__window{'data-editor-window': true}
+          .clip-editor__playhead{'data-editor-playhead': true}
+        .clip-editor__controls
+          %button.play-btn{type: 'button', 'data-clip-preview': true, 'aria-label': 'Escuchar el fragmento'}
+            %span.icon-play= icon('play', size: 16)
+            %span.icon-pause= icon('pause', size: 16)
+          .clip-editor__range
+            %strong{'data-editor-range': true} 0:00 – 0:15
+            %span.subtle Arrastra sobre la onda para elegir el momento
+          .seg{role: 'group', 'aria-label': 'Duración del fragmento'}
+            - [10, 15, 20, 30].each do |len|
+              %button.seg__btn{type: 'button', 'data-clip-length': len, class: ('is-active' if len == 15)} #{len} s
+
+      -# Buscador de canciones
+      .song-picker{hidden: true, 'data-song-picker': true, 'data-url': canciones_pios_path}
+        .searchbox{style: 'max-width:none'}
+          = icon('search', size: 16)
+          %input{type: 'search', placeholder: 'Busca una canción o artista', 'data-song-search': true, 'aria-label': 'Buscar canción'}
+        .song-picker__results{'data-song-results': true}
+
+      .composer__tools
+        %button.chip-btn{type: 'button', 'data-composer-add': true}
+          = icon('music', size: 14)
+          %span Añadir fragmento
+        %span{style: 'flex:1'}
+        %span.counter{'data-counter-of': body_id}
+        %button.icon-btn.composer__remove{type: 'button', 'data-part-remove': true, 'aria-label': 'Quitar esta parte del hilo'}= icon('x', size: 14)

@@ -19,7 +19,7 @@ class UsersController < ApplicationController
   end
 
   def pios
-    @pios = @user.pios.recent.with_assets.page(params[:page]).per(20)
+    @pios = @user.pios.where(thread_id: nil).recent.with_assets.page(params[:page]).per(20)
     @tab = :pios
     load_profile_stats
     load_pio_engagement(@pios)
