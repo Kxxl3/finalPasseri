@@ -45,6 +45,30 @@ module WaveformHelper
     format('%<m>d:%<s>02d', m: s / 60, s: s % 60)
   end
 
+  # Onda decorativa de una nota de voz: más irregular que la de una canción, como el habla
+  def voice_waveform(pio, bars: 44)
+    seed = pio.id.to_i * 7919 + 104_729
+    heights = Array.new(bars) do
+      seed = (seed * 9301 + 49_297) % 233_280
+      (20 + (seed / 233_280.0)**1.6 * 80).round
+    end
+    wave_markup(heights, klass: 'wave wave--voice')
+  end
+
+  # Datos del reproductor para una nota de voz
+  def voice_data(pio)
+    {
+      track_id: "voz-#{pio.id}",
+      track_src: url_for(pio.voice_note),
+      track_title: "Nota de voz de #{pio.user.display_name}",
+      track_artist: pio.user.handle,
+      track_cover: pio.user.user_photo.attached? ? url_for(pio.user.user_photo) : '',
+      track_url: pio_path(pio),
+      track_play_url: nil,
+      track_duration: pio.voice_duration.to_f.positive? ? pio.voice_duration.to_f : nil
+    }
+  end
+
   # Datos del reproductor para un fragmento: suena solo de clip_start a clip_end
   def clip_data(pio)
     track_data(pio.post).merge(

@@ -6,5 +6,5 @@ class QuoteNotification < ApplicationNotification
   def kind = :quote
   def message = "ha citado un momento de «#{post.title}»"
   def url = Rails.application.routes.url_helpers.pio_path(pio)
-  def quote = pio&.body&.truncate(120)
+  def quote = pio&.body.presence&.truncate(120)
 end

@@ -44,6 +44,27 @@ module SeedMedia
       'fmt '.b + [16, 1, 1, rate, rate * 2, 2, 16].pack('VvvVVvv') +
       'data'.b + [data.bytesize].pack('V') + data
   end
+
+  # «Nota de voz» de ejemplo: sílabas tarareadas con un tono que sube y baja
+  def voice_wav(seconds: 5, rate: 8_000)
+    syllable = (rate * 0.22).round
+    pitch = 150.0
+    samples = Array.new(seconds * rate) do |i|
+      s = i / syllable
+      pos = (i % syllable).to_f / syllable
+      pitch = 130 + 40 * Math.sin(s * 1.7) if pos.zero?
+      silent = (s % 5 == 4)
+      env = silent ? 0 : Math.sin(Math::PI * pos)**0.8
+      t = i.to_f / rate
+      v = Math.sin(2 * Math::PI * pitch * t) * 0.5 + Math.sin(4 * Math::PI * pitch * t) * 0.25 +
+          Math.sin(6 * Math::PI * pitch * t) * 0.12
+      (v * env * 14_000).round.clamp(-32_768, 32_767)
+    end
+    data = samples.pack('s<*')
+    'RIFF'.b + [36 + data.bytesize].pack('V') + 'WAVE'.b +
+      'fmt '.b + [16, 1, 1, rate, rate * 2, 2, 16].pack('VvvVVvv') +
+      'data'.b + [data.bytesize].pack('V') + data
+  end
 end
 
 # Cada usuario recomienda 2-3 canciones ajenas (se puede ejecutar aunque ya haya datos)
@@ -158,12 +179,31 @@ seed_threads = lambda do
   puts "  🧵 #{Pio.where('thread_parts_count > 0').count} hilos y #{Pio.where.not(parent_id: nil).where(thread_id: nil).count} respuestas"
 end
 
+# Algunas respuestas con nota de voz
+seed_voice_notes = lambda do
+  return if Pio.joins(:voice_note_attachment).exists?
+
+  users = User.all.to_a
+  texts = ['Os lo explico mejor por audio 👇', '', 'Mi opinión en 10 segundos:']
+  Pio.top_level.order(created_at: :desc).limit(6).to_a.sample(3).each_with_index do |pio, i|
+    author = (users - [pio.user]).sample
+    secs = [5, 8, 11][i]
+    reply = author.pios.new(body: texts[i], parent: pio, voice_duration: secs, created_at: pio.created_at + 30.minutes)
+    reply.voice_note.attach(io: StringIO.new(SeedMedia.voice_wav(seconds: secs)), filename: 'nota-de-voz.wav',
+                            content_type: 'audio/wav')
+    reply.save!
+    ReplyNotification.notify(recipient: pio.user, actor: author, pio: reply)
+  end
+  puts "  🎙️ #{Pio.joins(:voice_note_attachment).count} notas de voz"
+end
+
 if Post.exists?
   puts 'Ya hay canciones; no se generan canciones de ejemplo.'
   seed_recommendations.call
   seed_notifications.call
   seed_pios.call
   seed_threads.call
+  seed_voice_notes.call
   return
 end
 
@@ -228,5 +268,6 @@ seed_recommendations.call
 seed_notifications.call
 seed_pios.call
 seed_threads.call
+seed_voice_notes.call
 
 puts "Listo: #{User.count} usuarios, #{Post.count} canciones. Entra con demo@passeri.test / #{DEMO_PASSWORD}"

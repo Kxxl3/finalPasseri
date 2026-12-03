@@ -16,7 +16,10 @@
       .pio__context
         Respondiendo a
         = link_to pio.parent.user.handle, pio_path(pio.parent)
-    .pio__body= simple_format(pio.body, {}, wrapper_tag: 'p')
+    - if pio.body.present?
+      .pio__body= simple_format(pio.body, {}, wrapper_tag: 'p')
+    - if pio.voice?
+      = render 'pios/voice', pio: pio
     - if pio.clip?
       = render 'pios/clip', pio: pio
     - elsif pio.post_id.nil? && pio.clip_start.present?
@@ -35,7 +38,7 @@
           %span= compact_number(replies)
       = render 'pios/like_button', pio: pio
       = render 'shared/share_button', url: pio_url(pio), title: "Pío de #{pio.user.display_name}",
-        text: pio.body.truncate(100), klass: 'like-btn like-btn--icon'
+        text: (pio.body.presence || 'Nota de voz').truncate(100), klass: 'like-btn like-btn--icon'
       - if pio.clip?
         = link_to new_pio_path(cancion: pio.post.slug, t: pio.clip_start.to_f), class: 'like-btn', title: 'Citar este mismo momento en tu pío' do
           = icon('quote', size: 16)

@@ -4,7 +4,7 @@
 - uid = SecureRandom.hex(3)
 - placeholder = local_assigns[:placeholder] || '¿Qué estás escuchando?'
 - single_label = local_assigns[:submit_label] || (parent ? 'Responder' : 'Piar')
-= form_with url: pios_path, local: true, class: 'composer', data: { composer: true, next_index: parts.size, max_parts: Pio::MAX_THREAD_PARTS } do
+= form_with url: pios_path, local: true, multipart: true, class: 'composer', data: { composer: true, next_index: parts.size, max_parts: Pio::MAX_THREAD_PARTS } do
   = hidden_field_tag :return_to, local_assigns[:return_to], id: nil
   = hidden_field_tag :parent_id, parent&.id, id: nil
   .composer__parts{'data-parts': true}

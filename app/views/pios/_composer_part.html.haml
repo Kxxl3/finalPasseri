@@ -48,10 +48,37 @@
           %input{type: 'search', placeholder: 'Busca una canción o artista', 'data-song-search': true, 'aria-label': 'Buscar canción'}
         .song-picker__results{'data-song-results': true}
 
+      -# Nota de voz: la graba el navegador y el JavaScript la mete en el campo de archivo
+      = file_field_tag name.(:voice_note), id: nil, hidden: true, accept: 'audio/*', 'data-voice-file': true
+      = hidden_field_tag name.(:voice_duration), nil, id: nil, 'data-voice-duration': true
+      .voice-rec{hidden: true, 'data-voice-rec': true}
+        .voice-rec__live{'data-voice-live': true}
+          %span.voice-rec__dot
+          %strong Grabando
+          %span.voice-rec__time{'data-voice-timer': true} 0:00
+          %span.subtle / #{Pio::VOICE_MAX / 60}:00
+          %span{style: 'flex:1'}
+          %button.chip-btn{type: 'button', 'data-voice-cancel': true} Cancelar
+          %button.btn.btn--primary.btn--sm{type: 'button', 'data-voice-stop': true}
+            = icon('stop', size: 14)
+            Listo
+        .voice-rec__done{hidden: true, 'data-voice-done': true}
+          %button.play-btn{type: 'button', 'data-voice-preview': true, 'aria-label': 'Escuchar la nota de voz'}
+            %span.icon-play= icon('play', size: 16)
+            %span.icon-pause= icon('pause', size: 16)
+          .voice-rec__bars{'aria-hidden': true}
+            - 28.times do |i|
+              %span{style: "height:#{30 + ((i * 37) % 60)}%"}
+          %span.voice-rec__time{'data-voice-length': true}
+          %button.icon-btn{type: 'button', 'data-voice-discard': true, 'aria-label': 'Borrar la nota de voz'}= icon('trash', size: 16)
+
       .composer__tools
         %button.chip-btn{type: 'button', 'data-composer-add': true}
           = icon('music', size: 14)
           %span Añadir fragmento
+        %button.chip-btn{type: 'button', 'data-voice-start': true}
+          = icon('mic', size: 14)
+          %span Nota de voz
         %span{style: 'flex:1'}
         %span.counter{'data-counter-of': body_id}
         %button.icon-btn.composer__remove{type: 'button', 'data-part-remove': true, 'aria-label': 'Quitar esta parte del hilo'}= icon('x', size: 14)

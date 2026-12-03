@@ -104,6 +104,7 @@ es:
       user: usuario
       post: canción
       comment: comentario
+      pio: pío
     attributes:
       user:
         email: Correo electrónico
@@ -121,6 +122,9 @@ es:
         photo: Portada
       comment:
         content: Comentario
+      pio:
+        body: El texto
+        voice_note: La nota de voz
   views:
     pagination:
       first: "« Primera"

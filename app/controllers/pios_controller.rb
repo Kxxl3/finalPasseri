@@ -1,6 +1,6 @@
 class PiosController < ApplicationController
   PER_PAGE = 20
-  PART_FIELDS = %i[body post_id clip_start clip_end track_duration].freeze
+  PART_FIELDS = %i[body post_id clip_start clip_end track_duration voice_note voice_duration].freeze
 
   before_action :authenticate_user!, except: %i[show]
   before_action :set_pio, only: %i[show destroy upvote]

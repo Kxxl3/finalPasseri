@@ -4,7 +4,7 @@ class ReplyNotification < ApplicationNotification
   self.dedupe = false
 
   def kind = :reply
-  def message = 'ha respondido a tu pío'
+  def message = pio&.voice? ? 'te ha respondido con una nota de voz' : 'ha respondido a tu pío'
   def url = Rails.application.routes.url_helpers.pio_path(pio, anchor: "pio_#{pio.id}")
-  def quote = pio&.body&.truncate(120)
+  def quote = pio&.body.presence&.truncate(120)
 end
