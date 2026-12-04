@@ -1,11 +1,23 @@
 module WaveformHelper
   WAVE_BARS = 72
 
-  # Forma de onda decorativa y estable para cada canción (no requiere analizar el audio)
-  def waveform(post, bars: WAVE_BARS)
-    wave_markup(waveform_heights(post, bars))
+  # Forma de onda de una canción: la real si ya se analizó el audio, si no una decorativa estable.
+  # Con `moments` (un MomentMap) cada barra se tiñe según lo citada que está esa parte.
+  def waveform(post, bars: WAVE_BARS, moments: nil)
+    heat = moments&.any? ? moments.heat : nil
+    marker = moments&.any? ? moment_marker(moments) : nil
+    wave_markup(waveform_heights(post, bars), heat: heat, extra: marker,
+                klass: heat ? 'wave wave--heat' : 'wave')
   end
 
+  # Corchete sobre la onda que señala el momento más citado
+  def moment_marker(moments)
+    m = moments.moment
+    content_tag(:div, class: 'wave__moment', style: "left:#{moments.moment_left}%;width:#{moments.moment_width}%",
+                      title: "El momento más citado: #{clock(m.start)} – #{clock(m.finish)}") do
+      content_tag(:span, "🔥 #{m.count}", class: 'wave__moment-label')
+    end
+  end
   # Solo el trozo de la onda que corresponde al fragmento citado en un pío.
   # El relleno de progreso (--progress) se mide sobre el fragmento, no sobre la canción.
   def clip_waveform(pio, bars: 40)
@@ -23,6 +35,9 @@ module WaveformHelper
   end
 
   def waveform_heights(post, bars)
+    real = post.peaks
+    return resample(real, bars).map { |p| (8 + p * 0.92).round } if real.present?
+
     seed = post.id.to_i * 9301 + 49_297
     Array.new(bars) do |i|
       seed = (seed * 9301 + 49_297) % 233_280
@@ -32,13 +47,27 @@ module WaveformHelper
     end
   end
 
-  def wave_markup(heights, klass: 'wave')
-    bar_html = safe_join(heights.map { |h| content_tag(:span, '', class: 'wave__bar', style: "height:#{h}%") })
-    content_tag(:div, class: klass, 'data-wave': true, role: 'presentation', title: 'Haz clic para reproducir desde aquí') do
-      bar_html + content_tag(:div, bar_html, class: 'wave__fill')
+  # Reduce (o estira) la lista de picos a `bars` barras, quedándose con la media de cada tramo
+  def resample(values, bars)
+    step = values.size / bars.to_f
+    Array.new(bars) do |i|
+      chunk = values[(i * step).floor...[((i + 1) * step).ceil, (i * step).floor + 1].max]
+      chunk.present? ? chunk.sum / chunk.size.to_f : 0
     end
   end
 
+  def wave_markup(heights, klass: 'wave', heat: nil, extra: nil)
+    bar = lambda do |h, i|
+      style = "height:#{h}%"
+      style += ";--heat:#{heat[i]}" if heat && heat[i].to_f.positive?
+      content_tag(:span, '', class: 'wave__bar', style: style)
+    end
+    base = safe_join(heights.each_with_index.map { |h, i| bar.call(h, i) })
+    fill = safe_join(heights.map { |h| content_tag(:span, '', class: 'wave__bar', style: "height:#{h}%") })
+    content_tag(:div, class: klass, 'data-wave': true, role: 'presentation', title: 'Haz clic para reproducir desde aquí') do
+      safe_join([base, content_tag(:div, fill, class: 'wave__fill'), extra].compact)
+    end
+  end
   # 84.5 → "1:24"
   def clock(seconds)
     s = seconds.to_f.floor

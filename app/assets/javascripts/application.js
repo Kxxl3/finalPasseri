@@ -50,22 +50,27 @@
       var seen = {};
       return $$('[data-track-id]', root).reduce(function (list, node) {
         var id = node.dataset.trackId;
-        if (!node.dataset.trackSrc || seen[id]) return list;
+        if (!node.dataset.trackSrc || seen[id] || node.dataset.queue === "off") return list;
         seen[id] = true;
-        list.push({
-          id: id,
-          src: node.dataset.trackSrc,
-          title: node.dataset.trackTitle,
-          artist: node.dataset.trackArtist,
-          cover: node.dataset.trackCover,
-          url: node.dataset.trackUrl,
-          playUrl: node.dataset.trackPlayUrl,
-          clipStart: node.dataset.clipStart ? parseFloat(node.dataset.clipStart) : null,
-          clipEnd: node.dataset.clipEnd ? parseFloat(node.dataset.clipEnd) : null,
-          duration: node.dataset.trackDuration ? parseFloat(node.dataset.trackDuration) : null
-        });
+        list.push(Player.trackFrom(node));
         return list;
       }, []);
+    },
+
+    trackFrom: function (node) {
+      var d = node.dataset;
+      return {
+        id: d.trackId,
+        src: d.trackSrc,
+        title: d.trackTitle,
+        artist: d.trackArtist,
+        cover: d.trackCover,
+        url: d.trackUrl,
+        playUrl: d.trackPlayUrl,
+        clipStart: d.clipStart ? parseFloat(d.clipStart) : null,
+        clipEnd: d.clipEnd ? parseFloat(d.clipEnd) : null,
+        duration: d.trackDuration ? parseFloat(d.trackDuration) : null
+      };
     },
 
     // Tramo que suena: la canción entera o, en un pío, solo el fragmento citado
@@ -98,6 +103,8 @@
       this.chain = !!thread;
       this.queue = this.collectQueue(thread);
       this.index = this.queue.findIndex(function (t) { return t.id === id; });
+      // Lo que no entra en la cola (el «momento» de una canción) suena solo, sin seguir con nada
+      if (this.index < 0) { this.queue = [this.trackFrom(node)]; this.index = 0; }
       this.load(startRatio);
     },
 

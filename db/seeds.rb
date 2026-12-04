@@ -179,6 +179,15 @@ seed_threads = lambda do
   puts "  🧵 #{Pio.where('thread_parts_count > 0').count} hilos y #{Pio.where.not(parent_id: nil).where(thread_id: nil).count} respuestas"
 end
 
+# Onda real y duración de las canciones que aún no la tienen (necesita ffmpeg)
+seed_waveforms = lambda do
+  pending = Post.where(waveform: nil)
+  return if pending.none?
+
+  pending.find_each { |post| AnalyzeAudioJob.perform_now(post) }
+  puts "  〰️  #{Post.where.not(waveform: nil).count} ondas reales calculadas"
+end
+
 # Algunas respuestas con nota de voz
 seed_voice_notes = lambda do
   return if Pio.joins(:voice_note_attachment).exists?
@@ -204,6 +213,7 @@ if Post.exists?
   seed_pios.call
   seed_threads.call
   seed_voice_notes.call
+  seed_waveforms.call
   return
 end
 
@@ -269,5 +279,6 @@ seed_notifications.call
 seed_pios.call
 seed_threads.call
 seed_voice_notes.call
+seed_waveforms.call
 
 puts "Listo: #{User.count} usuarios, #{Post.count} canciones. Entra con demo@passeri.test / #{DEMO_PASSWORD}"
