@@ -32,7 +32,27 @@
       %span.muted
         = compact_number(@post.plays_count)
         reproducciones
-    = waveform(@post)
+    = waveform(@post, moments: @moments)
+    - if @moments.any?
+      - m = @moments.moment
+      -# El momento más citado: se escucha solo ese trozo
+      .moment{data: track_data(@post).merge(track_id: "momento-#{@post.id}", track_play_url: nil, track_url: post_path(@post),
+        clip_start: m.start.round(2), clip_end: m.finish.round(2), queue: 'off')}
+        %button.play-btn{type: 'button', 'data-play': true, 'aria-label': 'Escuchar el momento más citado'}
+          %span.icon-play= icon('play', size: 16)
+          %span.icon-pause= icon('pause', size: 16)
+        .moment__text
+          %strong
+            🔥 El momento
+            %span.moment__range #{clock(m.start)} – #{clock(m.finish)}
+          %span.subtle
+            Citado en #{m.count} #{m.count == 1 ? 'pío' : 'píos'}
+            - if @moments.total > m.count
+              · #{@moments.total} citas en total
+        - if user_signed_in?
+          = link_to new_pio_path(cancion: @post.slug, t: m.start.round(1)), class: 'chip-btn' do
+            = icon('quote', size: 14)
+            Citarlo tú también
     .hero-track__controls
       %button.play-btn.play-btn--lg{type: 'button', 'data-play': true, 'aria-label': 'Reproducir'}
         %span.icon-play= icon('play', size: 24)

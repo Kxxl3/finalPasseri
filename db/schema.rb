@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema.define(version: 2026_12_07_100000) do
+ActiveRecord::Schema.define(version: 2026_12_08_100000) do
 
   create_table "active_storage_attachments", charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
     t.string "name", null: false
@@ -110,6 +110,8 @@ ActiveRecord::Schema.define(version: 2026_12_07_100000) do
     t.integer "comments_count", default: 0, null: false
     t.integer "recommendations_count", default: 0, null: false
     t.integer "pios_count", default: 0, null: false
+    t.text "waveform"
+    t.decimal "duration", precision: 8, scale: 2
     t.index ["created_at"], name: "index_posts_on_created_at"
     t.index ["slug"], name: "index_posts_on_slug", unique: true
     t.index ["user_id"], name: "index_posts_on_user_id"

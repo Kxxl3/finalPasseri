@@ -30,6 +30,7 @@ class PostsController < ApplicationController
     @comment = Comment.new
     @more_from_artist = @post.user.posts.where.not(id: @post.id).recent.with_assets.limit(4)
     load_engagement([@post] + @more_from_artist.to_a)
+    @moments = @post.moment_map
     @pios = @post.pios.recent.with_assets.limit(5)
     load_pio_engagement(@pios)
   end
@@ -41,6 +42,7 @@ class PostsController < ApplicationController
   def create
     @post = current_user.posts.new(post_params)
     if @post.save
+      analyze_audio
       redirect_to post_path(@post), notice: 'Canción publicada. ¡Ya puede escucharla todo el mundo!'
     else
       render :new, status: :unprocessable_entity
@@ -52,6 +54,7 @@ class PostsController < ApplicationController
   def update
     attrs = post_params.to_h.reject { |k, v| %w[file photo].include?(k) && v.blank? }
     if @post.update(attrs)
+      analyze_audio if attrs.key?('file')
       redirect_to post_path(@post), notice: 'Canción actualizada.'
     else
       render :edit, status: :unprocessable_entity
@@ -106,6 +109,13 @@ class PostsController < ApplicationController
   end
 
   private
+
+  # Onda real y duración. Tarda un segundo y, si falla, la canción se publica igual (con onda decorativa).
+  def analyze_audio
+    AnalyzeAudioJob.perform_now(@post)
+  rescue StandardError => e
+    Rails.logger.warn("No se pudo analizar el audio de #{@post.id}: #{e.message}")
+  end
 
   def load_feed_extras
     load_engagement(@posts)

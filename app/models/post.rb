@@ -49,6 +49,19 @@ class Post < ApplicationRecord
       .order(Arel.sql('followed_recs.recommended_at IS NULL, followed_recs.recommended_at DESC, posts.created_at DESC'))
   end
 
+  # Onda real (0-100) calculada con ffmpeg; nil si aún no se ha analizado
+  def peaks
+    return @peaks if defined?(@peaks)
+
+    @peaks = waveform.present? ? JSON.parse(waveform) : nil
+  rescue JSON::ParserError
+    @peaks = nil
+  end
+
+  def moment_map
+    @moment_map ||= MomentMap.new(self)
+  end
+
   def should_generate_new_friendly_id?
     title_changed? || super
   end

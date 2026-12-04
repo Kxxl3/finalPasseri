@@ -1,6 +1,7 @@
 FROM ruby:3.2.2
 
-RUN apt-get update && apt-get install -y nodejs npm
+# ffmpeg: para leer la onda real y la duración de las canciones
+RUN apt-get update && apt-get install -y nodejs npm ffmpeg
 RUN npm install -g yarn
 
 RUN mkdir /app_passeri

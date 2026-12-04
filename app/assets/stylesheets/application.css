@@ -293,7 +293,7 @@ button { font: inherit; color: inherit; }
   cursor: pointer; user-select: none;
 }
 .wave__bar { flex: 1; min-width: 2px; border-radius: 2px; background: var(--border-strong); transition: background .1s; }
-.wave__fill { position: absolute; inset: 0; display: flex; align-items: center; gap: 2px; clip-path: inset(0 calc(100% - var(--progress)) 0 0); pointer-events: none; }
+.wave__fill { position: absolute; inset: 0; display: flex; align-items: center; gap: 2px; clip-path: inset(0 calc(100% - var(--progress, 0%)) 0 0); pointer-events: none; }
 .wave__fill .wave__bar { background: var(--gradient); background-attachment: fixed; }
 .wave:hover .wave__bar { background: var(--text-3); }
 .wave:hover .wave__fill .wave__bar { background: var(--gradient); background-attachment: fixed; }
@@ -822,3 +822,32 @@ button { font: inherit; color: inherit; }
 .voice-rec__bars { flex: 1; display: flex; align-items: center; gap: 2px; height: 28px; min-width: 0; }
 .voice-rec__bars span { flex: 1; min-width: 2px; border-radius: 2px; background: var(--accent); opacity: .6; }
 .notif__kind--reply .icon { fill: none; }
+
+/* ---------- Mapa de momentos ---------- */
+:root { --heat-color: #ff7a45; }
+.wave--heat > .wave__bar,
+.wave--heat:hover > .wave__bar { background: color-mix(in srgb, var(--heat-color) calc(var(--heat, 0) * 100%), var(--border-strong)); }
+.hero-track .wave--heat { margin-top: 34px; }
+.wave__moment {
+  position: absolute; top: -6px; bottom: -6px; pointer-events: none; min-width: 8px;
+  border: 2px solid var(--heat-color); border-radius: 8px; background: color-mix(in srgb, var(--heat-color) 10%, transparent);
+}
+.wave__moment-label {
+  position: absolute; bottom: calc(100% + 4px); left: 50%; transform: translateX(-50%);
+  padding: 2px 8px; border-radius: 99px; background: var(--heat-color); color: #fff;
+  font-size: 11px; font-weight: 700; white-space: nowrap;
+}
+.moment {
+  --progress: 0%;
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  width: fit-content; max-width: 100%; margin-top: 16px; padding: 8px 10px 8px 8px; border-radius: 999px;
+  background: color-mix(in srgb, var(--heat-color) 16%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--heat-color) 45%, transparent);
+}
+.moment .play-btn { width: 40px; height: 40px; background: linear-gradient(135deg, var(--heat-color), var(--accent-2)); box-shadow: none; }
+.moment__text { display: flex; flex-direction: column; min-width: 0; font-size: 14px; padding-right: 4px; }
+.moment__range { font-variant-numeric: tabular-nums; color: var(--heat-color); margin-left: 4px; }
+.moment .chip-btn { background: var(--surface); }
+@media (max-width: 900px) {
+  .moment { border-radius: var(--radius); }
+}
